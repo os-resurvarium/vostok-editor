@@ -11,7 +11,9 @@ if(VOSTOK_VORBIS)
     target_compile_definitions(editor_modules PUBLIC WITH_VORBIS)
 endif()
 
-add_executable(VostokEditor WIN32 "${VOSTOK_EDITOR_SRC}/main.cpp")
+# The manifest is a resource (resources/vostok.manifest), so the linker writes none of its own.
+add_executable(VostokEditor WIN32 "${VOSTOK_EDITOR_SRC}/main.cpp" "${VOSTOK_EDITOR_SRC}/resources/vostok.rc")
+target_link_options(VostokEditor PRIVATE /MANIFEST:NO)
 target_compile_options(VostokEditor PRIVATE ${VOSTOK_WARNINGS})
 target_link_libraries(VostokEditor PRIVATE editor_modules)
 # The editor reads the theme and the fonts from next to the exe.

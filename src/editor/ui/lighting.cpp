@@ -2,11 +2,13 @@
 #include "ui/panel_titles.h"
 #include "app/editor.h"
 #include "core/settings.h"
-#include "project/live_link.h"
 #include "project/project.h"
 #include "render/renderer.h"
 #include "render/scene.h"
 #include "tools/viewport.h"
+#ifndef VOSTOK_RELEASE
+#include "project/live_link.h"
+#endif
 
 // View only: the sun strength is the plain "Lit" view's; "Lit (game)" uses the game's sun.
 static void lighting_view(Renderer& renderer) {
@@ -63,6 +65,21 @@ static bool environment_047(Project& project, bc::Node& environment) {
     return changed;
 }
 
+#ifdef VOSTOK_RELEASE
+static bool live_writes(const Editor&, const bc::Node&) {
+    return false;
+}
+static void live_push_changed(Editor&, const bc::Node* = nullptr) {}
+#else
+static bool live_writes(const Editor& editor, const bc::Node& property) {
+    return editor.live.process && editor.live.layout.count(property.name) > 0;
+}
+static void live_push_changed(Editor& editor, const bc::Node* only = nullptr) {
+    if (editor.live.pushOnChange)
+        live_push(editor.project, editor.live, only);
+}
+#endif
+
 static void environment_section(Editor& editor, Renderer& renderer) {
     bc::Node* environment = env_node(editor.project);
     if (!environment) {
@@ -79,18 +96,17 @@ static void environment_section(Editor& editor, Renderer& renderer) {
                                 "min_auto_exposure_value", "max_auto_exposure_value", "use_rain", "sky_clouds_texture"})
             if (bc::Node* property = environment->child(key))
                 changed |= edit_node(editor.project, *property, key);
-    // Green ones are known to the game and can be written into it live.
+    // In the developer build green ones are known to the game and can be written into it live.
     if (ImGui::TreeNode("all environment properties")) {
         for (auto& property : environment->kids) {
-            bool live = editor.live.layout.count(property.name) > 0;
-            if (editor.live.process && live)
+            bool live = live_writes(editor, property);
+            if (live)
                 ImGui::PushStyleColor(ImGuiCol_Text, theme::vec(theme::OK));
             if (edit_node(editor.project, property, property.name)) {
                 changed = true;
-                if (editor.live.pushOnChange)
-                    live_push(editor.project, editor.live, &property);
+                live_push_changed(editor, &property);
             }
-            if (editor.live.process && live)
+            if (live)
                 ImGui::PopStyleColor();
         }
         ImGui::TreePop();
@@ -98,8 +114,7 @@ static void environment_section(Editor& editor, Renderer& renderer) {
     if (changed) {
         editor.project.dirty = true;
         renderer.shadowDirty = true;
-        if (editor.live.pushOnChange)
-            live_push(editor.project, editor.live);
+        live_push_changed(editor);
     }
 }
 

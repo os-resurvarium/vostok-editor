@@ -66,13 +66,16 @@ class Bake(FakeGame):
         return subprocess.run([*command, *extra], check=False, capture_output=True, text=True)
 
     def test_builds_the_test_copy(self):
+        for skipped in ('apatch.exe', 'survarium_service.exe', os.path.join('BattlEye', 'BEClient_x86.dll')):
+            write_file(os.path.join(self.game, 'binaries', 'x86', skipped), b'not for the copy')
         result = self.run_bake()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         copy_game = os.path.join(self.copy, 'game')
         self.assertTrue(os.path.exists(os.path.join(self.copy, testcopy.MARKER)))
         self.assertTrue(os.path.exists(os.path.join(copy_game, 'resources.00.db')))
         self.assertTrue(os.path.exists(os.path.join(copy_game, 'configs', 'system.cfg')))
-        self.assertFalse(os.path.exists(os.path.join(copy_game, 'binaries', 'x86', 'survarium_updater.exe')))
+        for skipped in ('survarium_updater.exe', 'apatch.exe', 'survarium_service.exe', 'BattlEye'):
+            self.assertFalse(os.path.exists(os.path.join(copy_game, 'binaries', 'x86', skipped)), skipped)
         with open(os.path.join(copy_game, EXE), 'rb') as patched:
             self.assertEqual(patched.read()[64:67], exepatch.RETURN_ZERO_OLD_CLIENT)
         with open(os.path.join(self.game, EXE), 'rb') as original:

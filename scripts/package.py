@@ -5,13 +5,12 @@
 import argparse
 import ast
 import datetime
-import io
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
-import tokenize
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,6 +35,23 @@ LOOK.update({
     for folder, _, names in os.walk(FONTS)
     for name in names
 })
+# Our licence, the notices and the library licences outside the font folders (the fonts keep theirs in LOOK).
+LICENCES = {
+    'LICENSE': os.path.join(ROOT, 'LICENSE'),
+    'THIRD_PARTY_NOTICES.md': os.path.join(ROOT, 'THIRD_PARTY_NOTICES.md'),
+    'external/imgui/LICENSE.txt': os.path.join(ROOT, 'external', 'imgui', 'LICENSE.txt'),
+    'external/IconFontCppHeaders/licence.txt': os.path.join(ROOT, 'external', 'IconFontCppHeaders', 'licence.txt'),
+}
+AS_IS = LOOK | LICENCES  # the files copied unchanged, by their place in the package
+# Functions of process tampering: a map editor needs none of them, and the release exe must not import any.
+FORBIDDEN_IMPORTS = {
+    'OpenProcess',
+    'WriteProcessMemory',
+    'ReadProcessMemory',
+    'VirtualAllocEx',
+    'CreateRemoteThread',
+    'VirtualQueryEx',
+}
 SETTINGS = 'VostokEditor.ini'  # written by a running editor; never packaged, never deleted
 # The editor's own files in a working copy: kept, never packaged.
 USER_FILES = (
@@ -128,6 +144,8 @@ copy lines of it into theme.ini next to VostokEditor.ini; Tools > Reload theme a
 LICENCES
 Vostok Editor is an unofficial community tool, not affiliated with VG Entertainment (formerly Vostok Games) in any
 way. Survarium is a game by Vostok Games.
+Vostok Editor is free software under the Mozilla Public License 2.0 (LICENSE); the notices of the code and fonts
+it includes are in THIRD_PARTY_NOTICES.md.
 Fonts (fonts\\, each with its licence file next to it, unmodified):
 - Play by Jonas Hecksher, Russo One by Jovanny Lemonad, PT Mono by ParaType: SIL Open Font
   Licence 1.1 (fonts\\play\\OFL.txt, fonts\\russoone\\OFL.txt, fonts\\ptmono\\OFL.txt).
@@ -140,39 +158,6 @@ IconFontCppHeaders by Juliette Foucaut and Doug Binks (zlib licence, below), and
 {icon_names_licence}
 
 {imgui_licence}"""
-
-
-def _docstrings(tree):
-    """Returns every module, class and function node whose body starts with a docstring."""
-    out = []
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.body:
-            first = node.body[0]
-            if (
-                isinstance(first, ast.Expr)
-                and isinstance(first.value, ast.Constant)
-                and isinstance(first.value.value, str)
-            ):
-                out.append(node)
-    return out
-
-
-def strip_python(py):
-    """Returns Python source without its comments and docstrings; the code itself stays the same."""
-    # ast.unparse writes the code back from the syntax tree, which holds no comments.
-    tree = ast.parse(py)
-    for node in _docstrings(tree):
-        node.body = node.body[1:] or [ast.Pass()]
-    return ast.unparse(tree) + '\n'
-
-
-def has_comments(py):
-    """True when Python source holds a comment, a docstring or uses __doc__."""
-    return bool(
-        [token for token in tokenize.generate_tokens(io.StringIO(py).readline) if token.type == tokenize.COMMENT]
-        or _docstrings(ast.parse(py))
-        or '__doc__' in py
-    )
 
 
 def short_names(py):
@@ -253,12 +238,49 @@ def dev_paths(data):
     return hits
 
 
+def imported_functions(exe):
+    """Returns the names of the functions a 64-bit PE file imports by name (its import table)."""
+    pe = struct.unpack_from('<I', exe, 0x3C)[0]
+    section_count, optional_size = struct.unpack_from('<2xH12xH', exe, pe + 4)
+    optional = pe + 24
+    if struct.unpack_from('<H', exe, optional)[0] != 0x20B:
+        sys.exit('VostokEditor.exe is not a 64-bit PE file')
+    import_table = struct.unpack_from('<I', exe, optional + 120)[0]  # data directory 1
+    table = optional + optional_size
+    sections = [struct.unpack_from('<8xIIII', exe, table + 40 * number) for number in range(section_count)]
+
+    def offset(rva):
+        for size, start, raw_size, raw_start in sections:
+            if start <= rva < start + max(size, raw_size):
+                return raw_start + rva - start
+        sys.exit(f'VostokEditor.exe: address {rva:#x} is in no section')
+
+    names = set()
+    descriptor = offset(import_table) if import_table else None
+    while descriptor is not None:
+        lookup_rva, _, _, dll_rva, address_rva = struct.unpack_from('<5I', exe, descriptor)
+        if not dll_rva:
+            break
+        thunk = offset(lookup_rva or address_rva)
+        while True:
+            (entry,) = struct.unpack_from('<Q', exe, thunk)
+            if not entry:
+                break
+            if not entry >> 63:  # the high bit marks an import by ordinal
+                name_at = offset(entry) + 2  # after the 2-byte hint
+                names.add(exe[name_at : exe.index(b'\0', name_at)].decode('ascii'))
+            thunk += 8
+        descriptor += 20
+    return names
+
+
 def version():
     """Returns the editor version from src/editor/core/version.h."""
-    match = re.search(r'#define VOSTOK_VERSION "([^"]+)"', open(os.path.join(SOURCES, 'core', 'version.h')).read())
-    if not match:
-        sys.exit('src/editor/core/version.h: no VOSTOK_VERSION')
-    return match.group(1)
+    header = open(os.path.join(SOURCES, 'core', 'version.h')).read()
+    parts = [re.search(rf'#define VOSTOK_VERSION_{part} (\d+)', header) for part in ('MAJOR', 'MINOR', 'PATCH')]
+    if not all(parts):
+        sys.exit('src/editor/core/version.h: no VOSTOK_VERSION_MAJOR, _MINOR and _PATCH')
+    return '.'.join(part.group(1) for part in parts)
 
 
 def main():
@@ -291,21 +313,19 @@ def main():
             open(target, 'ab').close()
         except PermissionError:
             sys.exit(f'{target} is running: close that editor first, or package elsewhere with --out')
-    for folder in ('tools', 'themes', 'fonts'):
+    for folder in ('tools', 'themes', 'fonts', 'external'):
         shutil.rmtree(os.path.join(dst, folder), ignore_errors=True)
     os.makedirs(dst, exist_ok=True)
     shutil.copy2(exe, os.path.join(dst, 'VostokEditor.exe'))
     for rel in TOOLS:
         out = os.path.join(dst, 'tools', rel)
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        open(out, 'w', encoding='utf-8', newline='\n').write(
-            strip_python(open(os.path.join(ROOT, 'tools', rel), encoding='utf-8-sig').read())
-        )
+        shutil.copyfile(os.path.join(ROOT, 'tools', rel), out)
     for rel in DATA:
         out = os.path.join(dst, 'tools', rel)
         os.makedirs(os.path.dirname(out), exist_ok=True)
         shutil.copyfile(os.path.join(ROOT, 'tools', rel), out)
-    for rel, source in LOOK.items():
+    for rel, source in AS_IS.items():
         out = os.path.join(dst, *rel.split('/'))
         os.makedirs(os.path.dirname(out), exist_ok=True)
         shutil.copyfile(source, out)
@@ -316,7 +336,7 @@ def main():
     open(os.path.join(dst, 'README.txt'), 'w', newline='\r\n').write(readme + '\n')
 
     # The package must be exactly this, and clean.
-    expected = {'VostokEditor.exe', 'README.txt'} | {'tools/' + tool for tool in TOOLS + DATA} | set(LOOK)
+    expected = {'VostokEditor.exe', 'README.txt'} | {'tools/' + tool for tool in TOOLS + DATA} | set(AS_IS)
     found = {
         rel
         for rel in (
@@ -335,8 +355,6 @@ def main():
             sys.exit(f'{rel}: paths of the development PC inside: {hits[:3]}')
         if rel.endswith('.py'):
             text = data.decode('utf-8')
-            if has_comments(text):
-                sys.exit(f'{rel}: comments or descriptions left')
             if short_names(text):
                 sys.exit(f'{rel}: single-letter names {short_names(text)}')
             if re.search(r'[A-Za-z]:[\\/][A-Za-z0-9_]', text):
@@ -346,6 +364,9 @@ def main():
     for mark in (b'vostok_live', b'CreateRemoteThread', b'Live link', b'ImGui demo', b'height fog: density', b'// '):
         if mark in exe_data:
             sys.exit(f'VostokEditor.exe still holds {mark!r}')
+    forbidden = FORBIDDEN_IMPORTS & imported_functions(exe_data)
+    if forbidden:
+        sys.exit(f'VostokEditor.exe imports process-tampering functions: {sorted(forbidden)}')
     # The tools must import from the package alone.
     modules = [rel[: -len('.py')].replace('/__init__', '').replace('/', '.') for rel in TOOLS]
     check = (

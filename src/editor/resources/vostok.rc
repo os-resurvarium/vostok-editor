@@ -1,0 +1,37 @@
+// The exe's resources: icon, manifest (Windows 10 / 11, per-monitor DPI) and version information.
+#include <windows.h>
+#include "core/version.h"
+
+#define VOSTOK_FILE_VERSION VOSTOK_VERSION_MAJOR, VOSTOK_VERSION_MINOR, VOSTOK_VERSION_PATCH, 0
+
+1 ICON "vostok.ico"
+1 RT_MANIFEST "vostok.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION VOSTOK_FILE_VERSION
+PRODUCTVERSION VOSTOK_FILE_VERSION
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Resurvarium"
+            VALUE "FileDescription", "Vostok Editor - map editor for Survarium"
+            VALUE "FileVersion", VOSTOK_VERSION
+            VALUE "InternalName", "VostokEditor"
+            VALUE "LegalCopyright", "MPL-2.0"
+            VALUE "OriginalFilename", "VostokEditor.exe"
+            VALUE "ProductName", "Vostok Editor"
+            VALUE "ProductVersion", VOSTOK_VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

@@ -44,6 +44,40 @@ static std::string tool_command_line(Settings& settings, const Workspace& worksp
            (workspace.install.empty() ? "" : " --install " + in_quotes(workspace.install)) + " " + args;
 }
 
+// The job object ends every process in it when its last handle closes: a tool never outlives the editor.
+// Null when Windows refuses one; then the watchdog can end only the tool itself (its process handle).
+static HANDLE create_kill_on_close_job() {
+    HANDLE job = CreateJobObjectW(nullptr, nullptr);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if (job && !SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof limits)) {
+        CloseHandle(job);
+        job = nullptr;
+    }
+    return job;
+}
+
+// Starts the tool inside the job (Windows 10+), so it is never outside it, not even for an instant.
+static bool create_in_job(std::wstring& commandLine, const fs::path& folder, STARTUPINFOEXW& startup, HANDLE job,
+                          PROCESS_INFORMATION& process) {
+    SIZE_T listBytes = 0;
+    InitializeProcThreadAttributeList(nullptr, 1, 0, &listBytes);
+    std::vector<char> listStorage(listBytes);
+    auto attributes = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(listStorage.data());
+    if (!InitializeProcThreadAttributeList(attributes, 1, 0, &listBytes))
+        return false;
+    bool started = false;
+    if (UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST, &job, sizeof job, nullptr, nullptr)) {
+        startup.lpAttributeList = attributes;
+        started = CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, TRUE,
+                                 CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, nullptr, folder.c_str(),
+                                 &startup.StartupInfo, &process);
+        startup.lpAttributeList = nullptr;
+    }
+    DeleteProcThreadAttributeList(attributes);
+    return started;
+}
+
 static bool start_tool(std::wstring commandLine, const fs::path& folder, ToolProcess& tool) {
     SECURITY_ATTRIBUTES security{sizeof(security), nullptr, TRUE};
     HANDLE outputWrite = nullptr, inputRead = nullptr;
@@ -51,30 +85,33 @@ static bool start_tool(std::wstring commandLine, const fs::path& folder, ToolPro
     CreatePipe(&inputRead, &tool.input, &security, 0);
     SetHandleInformation(tool.output, HANDLE_FLAG_INHERIT, 0);  // our ends stay ours
     SetHandleInformation(tool.input, HANDLE_FLAG_INHERIT, 0);
-    STARTUPINFOW startup{sizeof(startup)};
-    startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.hStdInput = inputRead;
-    startup.hStdOutput = outputWrite;
-    startup.hStdError = outputWrite;
+    STARTUPINFOEXW startup{};
+    startup.StartupInfo.cb = sizeof startup;
+    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    startup.StartupInfo.hStdInput = inputRead;
+    startup.StartupInfo.hStdOutput = outputWrite;
+    startup.StartupInfo.hStdError = outputWrite;
     PROCESS_INFORMATION process{};
-    bool started = CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, TRUE,
-                                  CREATE_NO_WINDOW | CREATE_SUSPENDED, nullptr, folder.c_str(), &startup, &process);
+    tool.group = create_kill_on_close_job();
+    bool started = tool.group && create_in_job(commandLine, folder, startup, tool.group, process);
+    // Windows refuses the job list when the editor itself runs in a job that does not allow it (a launcher, a
+    // debugger): then the tool is started plainly and put into the job at once.
+    if (!started) {
+        started = CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr,
+                                 folder.c_str(), &startup.StartupInfo, &process);
+        if (started && tool.group && !AssignProcessToJobObject(tool.group, process.hProcess)) {
+            CloseHandle(tool.group);
+            tool.group = nullptr;
+        }
+    }
     CloseHandle(outputWrite);
     CloseHandle(inputRead);
-    if (!started)
-        return false;
-    // The job object ends every process in it when its last handle closes: a tool never outlives the editor.
-    tool.group = CreateJobObjectW(nullptr, nullptr);
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
-    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-    if (!tool.group ||
-        !SetInformationJobObject(tool.group, JobObjectExtendedLimitInformation, &limits, sizeof limits) ||
-        !AssignProcessToJobObject(tool.group, process.hProcess)) {
+    if (!started) {
         if (tool.group)
             CloseHandle(tool.group);
-        tool.group = nullptr;  // then the watchdog can end only the tool itself (its process handle)
+        tool.group = nullptr;
+        return false;
     }
-    ResumeThread(process.hThread);
     CloseHandle(process.hThread);
     tool.process = process.hProcess;
     return true;

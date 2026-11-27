@@ -114,7 +114,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     if (args.mode == "--autosave-test")
         return cli_autosave_test(editor, args);  // its children draw; it only starts and compares them
 
-    ImGui_ImplWin32_EnableDpiAwareness();
     WNDCLASSEXW wc{sizeof(wc),
                    CS_CLASSDC,
                    WndProc,

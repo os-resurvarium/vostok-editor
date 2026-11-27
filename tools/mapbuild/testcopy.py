@@ -21,7 +21,10 @@ MARKER_TEXT = (
     "Do not run updaters or repair tools here: the resources archives may be links to the original game's files,\n"
     "and changing them here would change the original game too.\n"
 )
-UPDATER = "survarium_updater.exe"  # never copied: it would "repair" the copy's linked archives
+# Never copied: the updater would "repair" the copy's linked archives. The copy is started directly, so it has no use for
+# BattlEye (the game logs "cannot load BattlEye client library" and goes on), the patch program or the service.
+SKIPPED_FILES = {"survarium_updater.exe", "apatch.exe", "survarium_service.exe"}
+SKIPPED_FOLDERS = {"BattlEye"}
 COPY_CHUNK = 8 << 20  # copies go in parts of this size, each reported
 
 
@@ -71,17 +74,18 @@ def copy_file(source, target, on_bytes, done=0, total=0):
 
 
 def program_files(game_folder):
-    """The game's program files: the path below the game folder of every file in its folders (never the updater)."""
+    """The game's program files: the path below the game folder of every file in its folders (never SKIPPED_*)."""
     found = []
     for name in sorted(os.listdir(game_folder)):
         top = os.path.join(game_folder, name)
         if not os.path.isdir(top):
             continue
-        for folder, _, names in os.walk(top):
+        for folder, subfolders, names in os.walk(top):
+            subfolders[:] = [subfolder for subfolder in subfolders if subfolder not in SKIPPED_FOLDERS]
             found += [
                 os.path.relpath(os.path.join(folder, file_name), game_folder)
                 for file_name in sorted(names)
-                if file_name != UPDATER
+                if file_name not in SKIPPED_FILES
             ]
     return found
 

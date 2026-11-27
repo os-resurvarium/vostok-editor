@@ -8,6 +8,52 @@ folder), shows a map with its models, terrain, lighting and effects, and lets yo
 into a separate, playable test copy of the game; **Bake and play** starts that copy against a small local server.
 You need your own copy of the game; no game file is part of this repository.
 
+## Features
+**Works with the real game**
+- Reads the original archives directly (no unpacking), and never writes into your game folder.
+- Survarium 0.47b2 and 0.69d; port maps that only the 0.47 reference has over to 0.69 (Tools > Port map).
+- Bake builds your edits into a separate, playable test copy; a cancelled or failed bake leaves the earlier copy as it
+  was. Bake and play (F8) starts the copy against a small local server, straight into your map.
+
+**Viewport and editing**
+- Game-like lighting in the 3D view: the map's own environment, atmosphere and fog.
+- Fly camera with camera bookmarks; move, rotate and scale gizmos with a centre or origin pivot; drop to ground,
+  duplicate, copy and paste; a measure tool.
+- Undo and redo with a history list to jump to a step (the last 40 steps, 20 of them with ground edits).
+- The interface scales with the screen (1440p, 4K) or by a step you choose.
+
+**Asset browser**
+- Tabs for models, particles, textures, materials, sounds and prefabs, with live previews and sound waveforms.
+- Drag a tile into the 3D view to place it. Search with words, `!exclude`, `"phrases"`, wildcards and filters such as
+  `t:model`, `tri<5000`, `tex>=2048`, `used:no`, `ver:047`, `fav:yes`; favourites, tags, "used in this map".
+
+**Scene organisation**
+- Outliner with hide, freeze, groups, editor layers, selection sets and isolation.
+- Inspector for any field, on several objects at once, with copy and paste of values and reset to the shipped value.
+- Prefabs: save a selection, place it as a plain or a linked copy; linked copies follow the prefab when it is saved
+  again.
+
+**World building**
+- Terrain: sculpt, smooth, flatten and paint; import heightmaps (16-bit PNG / TIFF, RAW, R16). Ground layers can be
+  grown by rules from the terrain's shape (height, slope, convexity, erosion flow) instead of a painted weight map.
+- Lights, environment probes (the editor bakes probes for imported geometry), the map's environment settings and a
+  lighting check.
+- Sound emitters, projected decals, particle effects and anomalies.
+- Collision merging, so big maps stay within the game's collision limit.
+
+**Import**
+- Models (OBJ, glTF / GLB, FBX) become game models; textures, skyboxes, clouds, sounds, terrain, plant sets and whole
+  scenes (glTF, FBX) have their own import steps. Unity and Unreal exporters are in `exporters\`.
+
+**Workflow**
+- Command palette (Ctrl+K) for every action, with rebindable shortcuts.
+- Autosave every 3 minutes while there are unsaved changes, and recovery after a crash.
+- The colours come from a plain theme file that reloads without a restart.
+- Headless modes for screenshots, self-tests and benchmarks (`scripts\check.py` runs them).
+
+**Open**
+- File formats are documented in `docs\formats.md`; plain C++17 and Direct3D 11, with Dear ImGui for the interface.
+
 ## Requirements
 - Windows 10 / 11, 64-bit, Direct3D 11.
 - Visual Studio 2022 or newer with the C++ desktop tools and "C++ CMake tools for Windows" (`build.bat` finds them
@@ -17,8 +63,8 @@ You need your own copy of the game; no game file is part of this repository.
 
 ## Build
 ```
-build.bat                     build\dev\bin\VostokEditor.exe and vostok_live.dll (optimised, debug information)
-build.bat release             build\release\bin\ (no debug information, no developer features)
+build.bat                     build\dev\bin\VostokEditor.exe and vostok_live.dll (optimised, debug information, live link)
+build.bat release             build\release\bin\ (no debug information, no developer features, no live link)
 build.bat check               build\check\ (warnings are errors; used by scripts\check.py)
 build.bat dev -DVOSTOK_VORBIS=OFF        without sound playback
 python scripts\gen_layout.py  regenerates src\live\layout.h after data\env_layout_069d.json changes
@@ -40,7 +86,7 @@ src\editor\   the editor: app\ (window, frame loop, tasks), browser\ (asset brow
               core\ (settings, log, config files, archives), game\ (the game's formats and simulations),
               render\ (Direct3D 11 renderer), project\ (the open map, edits, prefabs, bake), tools\ (viewport
               tools, sculpt, paint, imports), ui\ (panels and windows, theme)
-src\live\     vostok_live.dll, the live link that edits the environment of a running test copy
+src\live\     vostok_live.dll, the live link that edits the environment of a running test copy (developer builds only)
 tools\        Python tools the editor runs: bake.py and mapbuild\ (the map build pipeline), build.py (0.69 bake with
               the 0.47 look), cli.py (weather variants, port map), playtest.py (local play-test server), archive
               readers and writers; shaders\ (the game's shaders, rebuilt by build.py); data\ (starter prefab catalogs)
@@ -94,9 +140,7 @@ The golden copies show the game's maps, so they stay in `work\golden` (ignored b
 `VOSTOK_GAME047` to a 0.47b2 game folder for the 0.47 checks; without it they are skipped. Without Survarium 0.69 the
 check runs the unit tests only. A change meant to keep behaviour must leave the check `OK`.
 
-## Credits
-Compiled in: Dear ImGui 1.91.5, docking branch (MIT, `external\imgui\LICENSE.txt`); stb_vorbis by Sean Barrett
-(public domain / MIT); the icon names of IconFontCppHeaders by Juliette Foucaut and Doug Binks (zlib,
-`external\IconFontCppHeaders\licence.txt`). Fonts, shipped unmodified with their licence files: Play by Jonas
-Hecksher, Russo One by Jovanny Lemonad and PT Mono by ParaType (SIL Open Font Licence 1.1, `external\fonts\*\OFL.txt`),
-and the Lucide icons (ISC, Feather-derived icons MIT, `external\fonts\lucide\LICENSE`).
+## Licence and credits
+Vostok Editor is free software under the Mozilla Public License 2.0 (`LICENSE`). Third-party code and fonts, shipped
+unmodified with their licences, are listed in `THIRD_PARTY_NOTICES.md`: Dear ImGui (MIT), stb (public domain / MIT),
+IconFontCppHeaders (zlib), Lucide icons (ISC) and the fonts Play, PT Mono and Russo One (SIL Open Font Licence 1.1).

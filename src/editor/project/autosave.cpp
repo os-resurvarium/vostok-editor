@@ -282,40 +282,45 @@ static fs::path sessions_folder(const Settings& settings) {
 static fs::path own_session(const Settings& settings) {
     return sessions_folder(settings) / (std::to_string(GetCurrentProcessId()) + ".txt");
 }
-// 0 when not running. With the id it tells a live editor from a dead one whose id was reused.
-static uint64_t process_started(DWORD processId) {
-    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, processId);
-    if (!process)
-        return 0;
-    FILETIME created{}, exited{}, kernel{}, user{};
-    DWORD exitCode = 0;
-    bool running = GetExitCodeProcess(process, &exitCode) && exitCode == STILL_ACTIVE;
-    bool timed = GetProcessTimes(process, &created, &exited, &kernel, &user);
-    CloseHandle(process);
-    return running && timed ? ((uint64_t)created.dwHighDateTime << 32) | created.dwLowDateTime : 0;
+// The running editor keeps its session file open without sharing, so the file opens only once its owner is gone.
+static HANDLE sessionFile = INVALID_HANDLE_VALUE;
+
+static bool session_held(const fs::path& path) {
+    HANDLE probe = CreateFileW(path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (probe == INVALID_HANDLE_VALUE)
+        return GetLastError() == ERROR_SHARING_VIOLATION;
+    CloseHandle(probe);
+    return false;
 }
 static void write_session(const Settings& settings, const fs::path& data) {
-    std::string text = "pid " + std::to_string(GetCurrentProcessId()) + "\nstarted " +
-                       std::to_string(process_started(GetCurrentProcessId())) + "\ndata " + data.u8string() + "\n";
-    std::error_code error;
-    fs::create_directories(sessions_folder(settings), error);
-    write_whole(own_session(settings), std::vector<uint8_t>(text.begin(), text.end()));
+    if (sessionFile == INVALID_HANDLE_VALUE) {
+        std::error_code error;
+        fs::create_directories(sessions_folder(settings), error);
+        sessionFile = CreateFileW(own_session(settings).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                                  FILE_ATTRIBUTE_NORMAL, nullptr);
+    }
+    if (sessionFile == INVALID_HANDLE_VALUE)
+        return;
+    std::string text = "data " + data.u8string() + "\n";
+    DWORD written = 0;
+    SetFilePointer(sessionFile, 0, nullptr, FILE_BEGIN);
+    WriteFile(sessionFile, text.data(), (DWORD)text.size(), &written, nullptr);
+    SetEndOfFile(sessionFile);
 }
 std::vector<fs::path> session_begin(const Settings& settings) {
     std::vector<fs::path> crashed;
     std::error_code error;
     for (const auto& entry : fs::directory_iterator(sessions_folder(settings), error)) {
+        if (session_held(entry.path()))
+            continue;  // another editor that is still running
         std::vector<uint8_t> bytes = file_start(entry.path(), kHeaderBytes);
         std::istringstream text(std::string(bytes.begin(), bytes.end()));
         std::string word, data;
-        unsigned long processId = 0;
-        unsigned long long started = 0;
-        text >> word >> processId >> word >> started >> word;
+        text >> word;
         std::getline(text, data);
-        if (started != 0 && process_started((DWORD)processId) == started)
-            continue;  // another editor that is still running
         data.erase(0, data.find_first_not_of(' '));
-        if (!data.empty() && std::find(crashed.begin(), crashed.end(), fs::u8path(data)) == crashed.end())
+        bool known = std::find(crashed.begin(), crashed.end(), fs::u8path(data)) != crashed.end();
+        if (word == "data" && !data.empty() && !known)
             crashed.push_back(fs::u8path(data));
         fs::remove(entry.path(), error);
     }
@@ -326,6 +331,9 @@ void session_note_data(const Settings& settings, const fs::path& data) {
     write_session(settings, data);
 }
 void session_end(const Settings& settings) {
+    if (sessionFile != INVALID_HANDLE_VALUE)
+        CloseHandle(sessionFile);
+    sessionFile = INVALID_HANDLE_VALUE;
     std::error_code error;
     fs::remove(own_session(settings), error);
 }

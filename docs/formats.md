@@ -78,8 +78,8 @@ first time the prefabs folder is missing.
 ## .vautosave
 `<data>\autosave\<map>\<date-time>.vautosave`: text lines (format, map, time, file count), then each file as
 `file <size> <path>` followed by its bytes. Written as `.tmp`, then renamed. Each running editor keeps a session file
-in `<settings folder>\sessions`, removed on a clean exit; a leftover one means a crash and its autosaves are offered
-for recovery.
+in `<settings folder>\sessions` (`data <data folder>`), held open without sharing and removed on a clean exit; a file
+that opens belongs to a dead editor, so its autosaves are offered for recovery.
 
 ## Settings
 `VostokEditor.ini` holds the settings and key bindings (`key.<command id>=Ctrl+Shift+S`); `VostokEditor_layout.ini`

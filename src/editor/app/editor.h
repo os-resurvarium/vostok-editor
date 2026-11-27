@@ -13,11 +13,13 @@
 #include "game/sounds.h"
 #include "project/autosave.h"
 #include "project/import047.h"
-#include "project/live_link.h"
 #include "project/pipeline.h"
 #include "project/project.h"
 #include "project/selection.h"
 #include "project/visibility.h"
+#ifndef VOSTOK_RELEASE
+#include "project/live_link.h"
+#endif
 #include "tools/edit_tools.h"
 #include "tools/terrain_sculpt.h"
 
@@ -47,7 +49,9 @@ struct Editor {
     Tasks tasks;
     BackgroundTasks background;
     Jobs jobs;
+#ifndef VOSTOK_RELEASE
     LiveLink live;
+#endif
     bool playAfterBake = false;
     // lockGround: terrain and background meshes cannot be clicked or box-selected.
     bool listShown[L_COUNT] = {true, false, true, true, false};

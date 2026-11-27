@@ -1,3 +1,4 @@
+#ifndef VOSTOK_RELEASE  // the live link writes into another process: developer builds only
 #include "project/live_link.h"
 #include "app/editor.h"
 #include "core/settings.h"
@@ -196,3 +197,4 @@ int live_push(Project& project, LiveLink& live, const bc::Node* only) {
     }
     return count;
 }
+#endif

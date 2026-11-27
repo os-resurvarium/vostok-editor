@@ -2,11 +2,11 @@
 #include "cli/cli.h"
 #include "app/editor.h"
 #include "core/settings.h"
-#include "project/live_link.h"
 #include "project/project.h"
 #include "render/renderer.h"
 
 #ifndef VOSTOK_RELEASE
+#include "project/live_link.h"
 
 // --inject <test copy folder>: loads vostok_live.dll into the game running from that test copy.
 int cli_inject(const Settings& settings, const CliArgs& args) {

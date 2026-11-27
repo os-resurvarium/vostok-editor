@@ -1,7 +1,7 @@
 # Build with build.bat. RelWithDebInfo = the developer build; Release = the package build (VOSTOK_RELEASE: no debug
 # information, no developer features, no ImGui demo window).
 cmake_minimum_required(VERSION 3.25)
-project(VostokEditor LANGUAGES C CXX)
+project(VostokEditor LANGUAGES C CXX RC)
 
 if(NOT MSVC)
     message(FATAL_ERROR "Vostok Editor builds with MSVC (Direct3D 11, Win32)")
@@ -38,6 +38,9 @@ add_compile_definitions(UNICODE _UNICODE _CRT_SECURE_NO_WARNINGS
                         $<$<CONFIG:Release>:VOSTOK_RELEASE> $<$<CONFIG:Release>:NDEBUG>
                         $<$<CONFIG:Release>:IMGUI_DISABLE_DEMO_WINDOWS>)
 add_link_options($<$<NOT:$<CONFIG:Release>>:/DEBUG> /OPT:REF /OPT:ICF)
+# Control Flow Guard: the compiler flag is needed for the table the linker option uses.
+add_compile_options($<$<CONFIG:Release>:/guard:cf>)
+add_link_options($<$<CONFIG:Release>:/GUARD:CF>)
 
 # /W4 for the editor's own targets (external/ keeps /W3); the check preset makes them errors.
 option(VOSTOK_WARNINGS_AS_ERRORS "Treat warnings in the editor's own code as errors" OFF)
