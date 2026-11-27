@@ -1,0 +1,3 @@
+# keep every text file as it is written (LF), whatever core.autocrlf says; batch files need CRLF (cmd's labels)
+* text=auto eol=lf
+*.bat text eol=crlf

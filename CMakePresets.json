@@ -1,0 +1,39 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {"major": 3, "minor": 25, "patch": 0},
+  "configurePresets": [
+    {
+      "name": "dev",
+      "displayName": "Developer build (optimised, debug information, live link)",
+      "description": "Ninja + MSVC from a vcvars64 environment (build.bat sets it up). Output: build/dev/bin",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "RelWithDebInfo", "CMAKE_C_COMPILER": "cl", "CMAKE_CXX_COMPILER": "cl"}
+    },
+    {
+      "name": "release",
+      "inherits": "dev",
+      "displayName": "Release build (the package: no debug information, no developer features)",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}
+    },
+    {
+      "name": "check",
+      "inherits": "dev",
+      "displayName": "Developer build for scripts/check.py (the everyday exe in build/dev is left alone)",
+      "description": "Warnings in the editor's own code are errors here",
+      "cacheVariables": {"VOSTOK_WARNINGS_AS_ERRORS": "ON"}
+    },
+    {
+      "name": "package",
+      "inherits": "release",
+      "displayName": "Release build of scripts/package.py, from its stripped copy of the sources",
+      "cacheVariables": {"VOSTOK_EDITOR_SRC": "${sourceDir}/build/package/src"}
+    }
+  ],
+  "buildPresets": [
+    {"name": "dev", "configurePreset": "dev"},
+    {"name": "release", "configurePreset": "release"},
+    {"name": "check", "configurePreset": "check"},
+    {"name": "package", "configurePreset": "package", "targets": ["VostokEditor"]}
+  ]
+}

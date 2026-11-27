@@ -1,0 +1,656 @@
+{
+ "air_density": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 164,
+  "store": "f32"
+ },
+ "air_turbidity": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 156,
+  "store": "f32"
+ },
+ "auto_exposure_bias": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 920,
+  "store": "f32"
+ },
+ "bloom_color": {
+  "flag": 548,
+  "offset": 552,
+  "store": "vec16"
+ },
+ "bloom_intensity": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 544,
+  "store": "f32"
+ },
+ "bloom_lens_dirt_intensity": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 580,
+  "store": "f32"
+ },
+ "bloom_luminance_threshold": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 572,
+  "store": "f32"
+ },
+ "bloom_max_linear_luminance": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 812,
+  "store": "f32"
+ },
+ "bloom_max_luminance": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 820,
+  "store": "f32"
+ },
+ "chromatic_aberration_intensity": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 1008,
+  "store": "f32"
+ },
+ "cloud_altitude": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 316,
+  "store": "f32"
+ },
+ "cloud_shadow_opacity": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 324,
+  "store": "f32"
+ },
+ "cloud_shadow_opacity_power": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 332,
+  "store": "f32"
+ },
+ "clouds_mie_phase_function_g": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 280,
+  "store": "f32"
+ },
+ "clouds_opacity": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 256,
+  "store": "f32"
+ },
+ "clouds_opacity_power": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 264,
+  "store": "f32"
+ },
+ "clouds_rounds_per_minute": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 288,
+  "store": "f32"
+ },
+ "clouds_scattering_coefficent": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 272,
+  "store": "f32"
+ },
+ "directional_bloom_horz_aberration_intensity": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 1068,
+  "store": "f32"
+ },
+ "directional_bloom_intensity": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 1052,
+  "store": "f32"
+ },
+ "directional_bloom_size": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 1060,
+  "store": "f32"
+ },
+ "directional_bloom_vert_aberration_intensity": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 1076,
+  "store": "f32"
+ },
+ "eye_adaptation_time_darkness": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 900,
+  "store": "f32"
+ },
+ "eye_adaptation_time_light": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 892,
+  "store": "f32"
+ },
+ "film_grain_intensity": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 1000,
+  "store": "f32"
+ },
+ "fog_base_height": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 376,
+  "store": "f32"
+ },
+ "fog_density": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 360,
+  "store": "f32"
+ },
+ "fog_falloff_height": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 368,
+  "store": "f32"
+ },
+ "fog_mie_phase_function_g": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 400,
+  "store": "f32"
+ },
+ "fog_shadow_distance": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 392,
+  "store": "f32"
+ },
+ "fog_start_distance": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 384,
+  "store": "f32"
+ },
+ "fog_tint": {
+  "flag": 336,
+  "offset": 340,
+  "store": "vec16"
+ },
+ "global_contrast": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1144,
+  "store": "vec16"
+ },
+ "global_gain": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1184,
+  "store": "vec16"
+ },
+ "global_gamma": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1164,
+  "store": "vec16"
+ },
+ "global_offset": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 1204,
+  "store": "f32"
+ },
+ "global_saturation": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1124,
+  "store": "vec16"
+ },
+ "grass_bend_amount": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 528,
+  "store": "f32"
+ },
+ "grass_sway_amount": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 536,
+  "store": "f32"
+ },
+ "highlights_contrast": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1424,
+  "store": "vec16"
+ },
+ "highlights_gain": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1464,
+  "store": "vec16"
+ },
+ "highlights_gamma": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1444,
+  "store": "vec16"
+ },
+ "highlights_min": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 1396,
+  "store": "f32"
+ },
+ "highlights_offset": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 1484,
+  "store": "f32"
+ },
+ "highlights_saturation": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1404,
+  "store": "vec16"
+ },
+ "lens_flare_intensity": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 588,
+  "store": "f32"
+ },
+ "lens_flare_power": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 604,
+  "store": "f32"
+ },
+ "lens_flare_radius": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 596,
+  "store": "f32"
+ },
+ "light_shaft_color": {
+  "flag": 1028,
+  "offset": 1032,
+  "store": "vec16"
+ },
+ "light_shaft_intensity": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 1016,
+  "store": "f32"
+ },
+ "light_shaft_size": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 1024,
+  "store": "f32"
+ },
+ "manual_exposure_value": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 912,
+  "store": "f32"
+ },
+ "max_auto_exposure_value": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 936,
+  "store": "f32"
+ },
+ "midtones_contrast": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1328,
+  "store": "vec16"
+ },
+ "midtones_gain": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1368,
+  "store": "vec16"
+ },
+ "midtones_gamma": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1348,
+  "store": "vec16"
+ },
+ "midtones_offset": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 1388,
+  "store": "f32"
+ },
+ "midtones_saturation": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1308,
+  "store": "vec16"
+ },
+ "min_auto_exposure_value": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 928,
+  "store": "f32"
+ },
+ "post_process_adaptation_speed": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 796,
+  "store": "f32"
+ },
+ "rain_color": {
+  "flag": 408,
+  "offset": 412,
+  "store": "vec16"
+ },
+ "rain_density": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 440,
+  "store": "f32"
+ },
+ "rain_radius_scale": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 472,
+  "store": "f32"
+ },
+ "rain_random_base_offset": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 464,
+  "store": "f32"
+ },
+ "rain_speed": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 432,
+  "store": "f32"
+ },
+ "rain_u_scale": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 448,
+  "store": "f32"
+ },
+ "rain_v_scale": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 456,
+  "store": "f32"
+ },
+ "shadows_contrast": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1240,
+  "store": "vec16"
+ },
+ "shadows_gain": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1280,
+  "store": "vec16"
+ },
+ "shadows_gamma": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1260,
+  "store": "vec16"
+ },
+ "shadows_max": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 1212,
+  "store": "f32"
+ },
+ "shadows_offset": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 1300,
+  "store": "f32"
+ },
+ "shadows_saturation": {
+  "config_kind": "0x80",
+  "n_stores": 1,
+  "offset": 1220,
+  "store": "vec16"
+ },
+ "sky_clouds_rotation": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 196,
+  "store": "f32"
+ },
+ "sky_intensity": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 148,
+  "store": "f32"
+ },
+ "sky_tint": {
+  "flag": 124,
+  "offset": 128,
+  "store": "vec16"
+ },
+ "ssao_intensity": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 1084,
+  "store": "f32"
+ },
+ "ssao_radius": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 1092,
+  "store": "f32"
+ },
+ "stratosphere_opacity": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 296,
+  "store": "f32"
+ },
+ "stratosphere_rotation": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 228,
+  "store": "f32"
+ },
+ "stratosphere_rounds_per_minute": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 304,
+  "store": "f32"
+ },
+ "sun_azimuth": {
+  "note": "raw degrees",
+  "offset": 72,
+  "store": "f32"
+ },
+ "sun_disk_radius_scale": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 64,
+  "store": "f32"
+ },
+ "sun_elevation": {
+  "note": "raw degrees",
+  "offset": 80,
+  "store": "f32"
+ },
+ "sun_intensity_r2": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 56,
+  "store": "f32"
+ },
+ "sun_moon_billboard_scale": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 28,
+  "store": "f32"
+ },
+ "sun_shadow_transparency": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 88,
+  "store": "f32"
+ },
+ "sun_tint": {
+  "flag": 32,
+  "offset": 36,
+  "store": "vec16"
+ },
+ "tone_mapping_contrast": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 944,
+  "store": "f32"
+ },
+ "tone_mapping_mid_in": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 960,
+  "store": "f32"
+ },
+ "tone_mapping_mid_out": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 968,
+  "store": "f32"
+ },
+ "tone_mapping_shoulder": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 952,
+  "store": "f32"
+ },
+ "tone_mapping_white_clip": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 984,
+  "store": "f32"
+ },
+ "tone_mapping_white_point": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 976,
+  "store": "f32"
+ },
+ "translucency_amb_scale": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 112,
+  "store": "f32"
+ },
+ "translucency_dir_power": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 104,
+  "store": "f32"
+ },
+ "translucency_dir_scale": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 96,
+  "store": "f32"
+ },
+ "translucency_normal_distortion": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 120,
+  "store": "f32"
+ },
+ "use_auto_exposure": {
+  "flag": 904,
+  "offset": 905,
+  "store": "u8"
+ },
+ "use_cloud_shadows": {
+  "flag": 308,
+  "offset": 309,
+  "store": "u8"
+ },
+ "use_color_grading": {
+  "flag": 1116,
+  "offset": 1117,
+  "store": "u8"
+ },
+ "use_rain": {
+  "flag": 404,
+  "offset": 405,
+  "store": "u8"
+ },
+ "use_sky_clouds": {
+  "flag": 168,
+  "offset": 169,
+  "store": "u8"
+ },
+ "use_stratosphere": {
+  "flag": 200,
+  "offset": 201,
+  "store": "u8"
+ },
+ "use_sun": {
+  "flag": 0,
+  "offset": 1,
+  "store": "u8"
+ },
+ "use_sun_shadows": {
+  "flag": 2,
+  "offset": 3,
+  "store": "u8"
+ },
+ "use_wet_surfaces": {
+  "flag": 496,
+  "offset": 497,
+  "store": "u8"
+ },
+ "use_white_balance": {
+  "flag": 1096,
+  "offset": 1097,
+  "store": "u8"
+ },
+ "vignette_intensity": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 992,
+  "store": "f32"
+ },
+ "white_balance_temperature": {
+  "config_kind": "0x10",
+  "n_stores": 2,
+  "offset": 1104,
+  "store": "f32"
+ },
+ "white_balance_tint": {
+  "config_kind": "0x20",
+  "n_stores": 2,
+  "offset": 1112,
+  "store": "f32"
+ },
+ "wind_direction": {
+  "config_kind": "0x70",
+  "n_stores": 3,
+  "offset": 504,
+  "store": "vec8"
+ }
+}

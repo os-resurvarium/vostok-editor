@@ -1,0 +1,2492 @@
+[
+ {
+  "name": "duga",
+  "source": "level_11/day_tdm",
+  "anchor": "landmark/duga",
+  "length": 240.7,
+  "width": 40.5,
+  "axis": 1.5708,
+  "reach": 122.1,
+  "source_pivot": [
+   1.61,
+   0.5,
+   -17.2
+  ],
+  "objects": [
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_06",
+    "p": [
+     2.738,
+     -11.666,
+     57.353
+    ],
+    "r": [
+     -3.1411852836608887,
+     0.0,
+     -3.1411852836608887
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_17",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_03_1",
+    "p": [
+     -0.764,
+     -0.5,
+     82.754
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_13",
+    "p": [
+     -3.911,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_02",
+    "p": [
+     -1.611,
+     -0.55,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_08",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_03",
+    "p": [
+     -1.611,
+     -0.5,
+     24.447
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_14",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_01",
+    "p": [
+     -1.611,
+     -0.5,
+     25.709
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_04",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_16",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_11",
+    "p": [
+     -1.611,
+     -0.555,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_14",
+    "p": [
+     1.048,
+     5.026,
+     31.013
+    ],
+    "r": [
+     -0.0,
+     0.07900000363588333,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_09",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_14",
+    "p": [
+     -0.665,
+     5.015,
+     -51.569
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.402999997138977
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_06",
+    "p": [
+     -1.938,
+     -6.097,
+     -23.062
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_07",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_01",
+    "p": [
+     -1.611,
+     -0.528,
+     -74.628
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_18",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_02_1",
+    "p": [
+     0.069,
+     -6.05,
+     -66.295
+    ],
+    "r": [
+     -3.1411852836608887,
+     0.0,
+     -3.1411852836608887
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_12",
+    "p": [
+     2.395,
+     -6.002,
+     -65.903
+    ],
+    "r": [
+     -3.1411852836608887,
+     0.0,
+     -3.1411852836608887
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga_building_sections/building_section_10",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_7_3",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_8_3",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_5_2",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_9_2",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_9_3",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_4_3",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_8_2",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_3_1",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_4_2",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_10_3",
+    "p": [
+     -1.611,
+     -0.5,
+     25.304
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_10_2",
+    "p": [
+     -1.611,
+     -0.5,
+     25.304
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_3_2",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_6_2",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_4_1",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_6_1",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_7_2",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_5_1",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_5_3",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_3_3",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_9_1",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_8_1",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_7_1",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_10_1",
+    "p": [
+     -1.611,
+     -0.5,
+     25.304
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/11/rls_duga/sm_duga_6_3",
+    "p": [
+     -1.611,
+     -0.5,
+     25.582
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   }
+  ]
+ },
+ {
+  "name": "cooling_tower",
+  "source": "model",
+  "anchor": "landmark/cooling_tower",
+  "length": 127.3,
+  "width": 127.2,
+  "axis": 1.501,
+  "reach": 90.0,
+  "source_pivot": [
+   0.07,
+   0.0,
+   -0.01
+  ],
+  "objects": [
+   {
+    "model": "level/10/gradirnya_1",
+    "p": [
+     -0.07,
+     -0.0,
+     0.012
+    ],
+    "r": [
+     0,
+     0,
+     0
+    ],
+    "s": [
+     1,
+     1,
+     1
+    ],
+    "collision": true
+   }
+  ]
+ },
+ {
+  "name": "dish",
+  "source": "level_03/day_tdm",
+  "anchor": "landmark/dish",
+  "length": 50.7,
+  "width": 47.8,
+  "axis": 0.1745,
+  "reach": 34.8,
+  "source_pivot": [
+   -19.06,
+   4.5,
+   -16.75
+  ],
+  "objects": [
+   {
+    "model": "level/03/antenna/antenna_tarelka",
+    "p": [
+     19.061,
+     -4.5,
+     16.746
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/03/antenna/antenna_ladder_machines",
+    "p": [
+     19.061,
+     -4.5,
+     16.746
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/03/antenna/antenna_base",
+    "p": [
+     19.061,
+     -4.5,
+     16.746
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/03/antenna/antenna_pilon",
+    "p": [
+     19.061,
+     -4.5,
+     16.746
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/03/antenna/antenna_stairs",
+    "p": [
+     19.061,
+     -4.5,
+     16.746
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/03/antenna/antenna_fuse_boxes",
+    "p": [
+     19.061,
+     -4.5,
+     16.746
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   }
+  ]
+ },
+ {
+  "name": "school",
+  "source": "level_02/day_tdm",
+  "anchor": "landmark/school",
+  "length": 86.9,
+  "width": 78.1,
+  "axis": 1.5708,
+  "reach": 58.4,
+  "source_pivot": [
+   17.29,
+   15.5,
+   104.3
+  ],
+  "objects": [
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_13",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_10",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_15",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_8",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_12",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_11",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_14",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_9",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_roof",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_p04_indoor_part",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_01",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_p03_fasades_inside",
+    "p": [
+     -17.286,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_5",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_indoor_2",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_07",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_basement_01",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_part_01_a",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_016",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_indoor_4",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_part_03_indoor_b",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_p04_fasades_outside",
+    "p": [
+     -17.286,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_010",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_04",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_012",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_indoor_5",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_p03_fasades_outside",
+    "p": [
+     -17.286,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_2",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_part_01_back",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_09",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_indoor_1",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_4",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_7",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_05",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_basement_07",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_basement_04",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_basement_06",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_indoor_3",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_indoor_6",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_p04_indoor",
+    "p": [
+     -17.286,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_part_01_b",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_015",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_017",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_basement_03",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_1",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_part_01_front",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_indoor_7",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_013",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_basement_02",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_02",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_6",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_basement_05",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_p04_fasades_inside",
+    "p": [
+     -17.286,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_p_02/school_p_02_fasades_3",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_03",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_011",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_part_03_indoor_a",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_06",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_014",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_018",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_perila/school_perila_08",
+    "p": [
+     -17.287,
+     2.216,
+     -104.296
+    ],
+    "r": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_01",
+    "p": [
+     -6.166,
+     2.162,
+     -16.597
+    ],
+    "r": [
+     -0.3070000410079956,
+     -0.9750000834465027,
+     -1.4900000095367432
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_04",
+    "p": [
+     5.57,
+     0.152,
+     12.64
+    ],
+    "r": [
+     0.32100000977516174,
+     -0.1900000274181366,
+     0.2460000216960907
+    ],
+    "s": [
+     0.9999999403953552,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_06",
+    "p": [
+     9.619,
+     0.942,
+     -4.335
+    ],
+    "r": [
+     0.4860000014305115,
+     -0.828000009059906,
+     0.7020000219345093
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_03",
+    "p": [
+     31.163,
+     0.92,
+     9.821
+    ],
+    "r": [
+     3.0799999237060547,
+     -0.0689999982714653,
+     -1.4930000305175781
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_small_04",
+    "p": [
+     -8.787,
+     0.214,
+     15.439
+    ],
+    "r": [
+     2.984999895095825,
+     -1.51600182056427,
+     -0.17399998009204865
+    ],
+    "s": [
+     0.9999999403953552,
+     1.0,
+     0.9999998807907104
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_08",
+    "p": [
+     18.391,
+     2.691,
+     10.605
+    ],
+    "r": [
+     2.7679998874664307,
+     -0.2710000276565552,
+     -0.07599999755620956
+    ],
+    "s": [
+     0.9999999403953552,
+     1.0,
+     0.9999999403953552
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_09",
+    "p": [
+     -6.895,
+     2.213,
+     18.677
+    ],
+    "r": [
+     0.8449999690055847,
+     -0.8939999938011169,
+     2.140000104904175
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_04",
+    "p": [
+     -35.276,
+     0.052,
+     -7.938
+    ],
+    "r": [
+     -0.3869999647140503,
+     -0.33899998664855957,
+     0.05999999865889549
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_06",
+    "p": [
+     -8.338,
+     0.206,
+     -8.282
+    ],
+    "r": [
+     -2.242000102996826,
+     0.8209999799728394,
+     2.6029999256134033
+    ],
+    "s": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_02",
+    "p": [
+     2.102,
+     0.879,
+     -11.322
+    ],
+    "r": [
+     -0.26200002431869507,
+     -0.4610000252723694,
+     -1.8029999732971191
+    ],
+    "s": [
+     1.0,
+     0.9999999403953552,
+     1.0
+    ],
+    "collision": true
+   },
+   {
+    "model": "level/02/school_parts/school_debry_small_01",
+    "p": [
+     26.034,
+     0.542,
+     -3.901
+    ],
+    "r": [
+     -1.2200000286102295,
+     0.23000003397464752,
+     0.02199999801814556
+    ],
+    "s": [
+     0.9999999403953552,
+     0.9999999403953552,
+     1.0
+    ],
+    "collision": true
+   }
+  ]
+ },
+ {
+  "name": "trestle",
+  "source": "model",
+  "anchor": "landmark/trestle",
+  "length": 21.2,
+  "width": 5.4,
+  "axis": 0.1396,
+  "reach": 10.9,
+  "source_pivot": [
+   -4.32,
+   12.52,
+   39.48
+  ],
+  "objects": [
+   {
+    "model": "level/01/bridge",
+    "p": [
+     4.317,
+     -12.516,
+     -39.48
+    ],
+    "r": [
+     0,
+     0,
+     0
+    ],
+    "s": [
+     1,
+     1,
+     1
+    ],
+    "collision": true
+   }
+  ]
+ },
+ {
+  "name": "chimney",
+  "source": "model",
+  "anchor": "landmark/chimney",
+  "length": 11.2,
+  "width": 11.2,
+  "axis": 0.5934,
+  "reach": 7.9,
+  "source_pivot": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "objects": [
+   {
+    "model": "level/04/bg_pipe_05",
+    "p": [
+     -0.0,
+     -0.0,
+     -0.0
+    ],
+    "r": [
+     0,
+     0,
+     0
+    ],
+    "s": [
+     1,
+     1,
+     1
+    ],
+    "collision": true
+   }
+  ]
+ }
+]

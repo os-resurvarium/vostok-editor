@@ -1,0 +1,2 @@
+{"heightmap": "terrain.raw", "columns": 3, "rows": 2, "big_endian": true, "size": [20, 10], "height": [-5, 15],
+ "tile": 10, "layers": [{"name": "grass", "albedo": "game:terrain/grass", "tile": 4, "surface": "grass"}]}

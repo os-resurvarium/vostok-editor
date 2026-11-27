@@ -1,0 +1,7 @@
+work/
+build/
+dist/
+__pycache__/
+.ruff_cache/
+VostokEditor.ini
+VostokEditor_layout.ini
