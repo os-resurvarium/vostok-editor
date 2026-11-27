@@ -22,8 +22,16 @@ MARKER_TEXT = (
     "and changing them here would change the original game too.\n"
 )
 # Never copied: the updater would "repair" the copy's linked archives. The copy is started directly, so it has no use for
-# BattlEye (the game logs "cannot load BattlEye client library" and goes on), the patch program or the service.
-SKIPPED_FILES = {"survarium_updater.exe", "apatch.exe", "survarium_service.exe"}
+# BattlEye (the game logs "cannot load BattlEye client library" and goes on), the launchers, the patch program, the
+# service or the runtime installer.
+SKIPPED_FILES = {
+    "survarium_updater.exe",
+    "survarium_launcher.exe",
+    "survarium_battleye_launcher.exe",
+    "apatch.exe",
+    "survarium_service.exe",
+    "vc_redist.x64.exe",
+}
 SKIPPED_FOLDERS = {"BattlEye"}
 COPY_CHUNK = 8 << 20  # copies go in parts of this size, each reported
 
