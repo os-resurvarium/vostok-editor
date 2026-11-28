@@ -2,7 +2,7 @@
 #pragma once
 #define VOSTOK_VERSION_MAJOR 1
 #define VOSTOK_VERSION_MINOR 4
-#define VOSTOK_VERSION_PATCH 2
+#define VOSTOK_VERSION_PATCH 3
 #define VOSTOK_TEXT2(value) #value
 #define VOSTOK_TEXT(value) VOSTOK_TEXT2(value)
 #define VOSTOK_VERSION \

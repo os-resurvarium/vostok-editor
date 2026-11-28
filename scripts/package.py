@@ -72,18 +72,20 @@ USER_FILES = (
 # The README.txt text; {version}, {date}, {imgui_licence} and {icon_names_licence} are filled in when packaging.
 README = """Vostok Editor {version}
 by Dunnyel and his friend Claude
-A map editor for Survarium 0.47b2 and 0.69d.                      {date}
+A map editor for Survarium 0.69 (Steam).                          {date}
 
-You need your own copy of the game; no game file is included and your game folder is only read.
+You need your own Steam copy of the game; no game file is included and your game folder is only read.
 
 START
-1. Unzip anywhere and start VostokEditor.exe (Windows 10 / 11, 64-bit, Direct3D 11).
-2. In the Game folders window open your game: Steam's Survarium is listed by itself, any other
-   copy (0.47b2 or 0.69d) is added with "Add game folder..." - pick the folder that holds
-   resources.00.db.
-3. File > Open project (Ctrl+O) and pick a map, or File > New project (Ctrl+N) to start one.
+1. Unzip anywhere and start VostokEditor.exe (Windows 10 / 11, 64-bit, Direct3D 11). Keep the
+   folders next to it (tools, python, fonts, themes): the editor needs them.
+2. Steam's Survarium opens by itself. Another copy is added in File > Game folders with
+   "Add game folder..." - pick the folder that holds resources.00.db.
+3. File > Open map (Ctrl+O) and pick a map, or File > New map (Ctrl+N) to start one.
+4. Place objects from the asset browser (View menu, or Ctrl+Space): drag a tile into the 3D view.
+5. F8 saves, bakes and starts the map in the game (see PLAY TEST).
 
-NEW PROJECT (Ctrl+N)
+NEW MAP (Ctrl+N)
 A new map lives in the folder of an existing level, whose terrain, sky, sounds and loading
 screen it uses. Pick the map to start from and what to keep: everything, ground and
 buildings, ground only, or nothing but the far background and a flat ground plate (with a
@@ -102,10 +104,14 @@ IMPORT ASSET (Edit menu)
   place it as an emitter or make it the map's ambience.
 
 CONTROLS
-Right mouse + move looks, WASD / QE fly (Shift fast, wheel = speed). Click selects, Ctrl+click
-adds. 1 / 2 / 3 = move / rotate / scale, End drops to the ground, Ctrl+D duplicates, Del deletes,
-Ctrl+Z / Ctrl+Y undo / redo, Ctrl+S saves, F7 saves and bakes, F8 bakes and plays.
-The View and Edit menus open the panels: Anomalies, Sounds, Ground, Import asset, Game view.
+Right mouse + move looks; W A S D fly, Q / E down / up (Shift fast, wheel = speed). Click selects,
+Ctrl+click adds, Ctrl+drag selects in a box. V select, T move, R rotate, Y scale; Space cycles
+move / rotate / scale. End drops to the ground, Ctrl+D duplicates, Del deletes, Ctrl+Z / Ctrl+Y
+undo / redo, Ctrl+S saves, F7 saves and bakes, F8 bakes and plays. F frames the selection.
+Ctrl+1 ... Ctrl+9 store a camera bookmark, 1 ... 9 go back to it. Ctrl+K finds any command;
+Help > Keyboard shortcuts lists every key and changes them.
+The View menu opens the panels (Asset browser, Anomalies, Sounds, Ground, Game view); Edit >
+Import asset brings in your own files.
 
 PREFABS
 Edit > Prefabs > Save selection as prefab keeps objects (with their collision, lights, sounds
@@ -116,21 +122,19 @@ The first time, the tab is filled with 47 buildings and landmarks cut from the s
 BAKE (F7)
 Builds a separate, playable copy of your game with your edits; your game itself is not changed.
 It runs on the Python {python_version} in the python folder next to the exe (nothing to install)
-and needs a test copy folder (Settings of the game folder). The tools folder next to the exe holds
+and needs a test copy folder (the first bake asks for it). The tools folder next to the exe holds
 the bake tool; keep the exe, tools and python together. Preferences > Advanced can name another
 Python or tools folder.
 When Bake cannot start, the Bake window says why and has a button to the fix.
-The first bake asks for the test copy folder and shows the warnings below; read them.
+The first bake also shows the warnings below; read them.
 The copy's survarium.exe is changed in one place so that it accepts the added archive. Run the
-copy only against a local or private server. The log shows the collision checksum a server has
-to send for each baked map; for a 0.69 edit of a full stock map whose collision changed, use
-the value the game logs instead.
+copy only against a local or private server.
 
-PLAY TEST (F8, 0.47b2 and 0.69 game folders)
+PLAY TEST (F8)
 The Bake and play button at the toolbar's right end saves and bakes, then starts the test copy
 together with a small local server that runs on this PC only (127.0.0.1): the login is skipped
-and the open map starts as a match without a time limit (0.69: a local match that the game runs
-by itself). The first time, a window explains this once. The button shows each stage (baking
+and the open map starts as a local match without a time limit, which the game runs by itself.
+The first time, a window explains this once. The button shows each stage (baking
 with its progress, starting the game); while the game runs it reads STOP, which ends that game
 and its server (Shift+F8), as closing the game does. A bake can be cancelled (Shift+F7, or the
 Bake window) until it delivers: the test copy then stays exactly as it was. A failed bake turns

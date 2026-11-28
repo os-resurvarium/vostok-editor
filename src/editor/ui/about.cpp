@@ -2,14 +2,16 @@
 #include "ui/panel_titles.h"
 
 static const char* const kCredits[] = {
-    "A map editor for Survarium 0.47b2 and 0.69d (the online FPS by Vostok Games).",
-    "Unofficial community tool. You need your own copy of the game.",
+    "A map editor for Survarium 0.69 (Steam), the online FPS by Vostok Games.",
+    "Unofficial community tool, not affiliated with VG Entertainment in any way.",
+    "You need your own copy of the game.",
     "",
     "By Dunnyel and his friend Claude.",
     "",
     "Fonts (fonts\\, unmodified, each with its licence file): Play by Jonas Hecksher, Russo One by",
     "Jovanny Lemonad, PT Mono by ParaType (SIL Open Font Licence 1.1); Lucide icons (ISC licence).",
     "Compiled in: Dear ImGui (MIT), stb_vorbis (public domain / MIT), IconFontCppHeaders (zlib).",
+    "The release package's python\\ folder: Python by the Python Software Foundation (PSF licence).",
 };
 
 void ui_about(UiState& ui) {
