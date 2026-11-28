@@ -59,12 +59,16 @@ static void start_editor(Editor& editor, Renderer& renderer, UiState& ui) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);  // folder pickers
     // A session file left by a run that did not close cleanly: offer its autosaves.
     offer_recovery(editor, ui, session_begin(editor.settings));
-    ui.showWorkspaces = true;  // the startup prompt
-    if (editor.settings.autoOpenLast)
-        for (int index = 0; index < (int)editor.settings.workspaces.size(); index++)
-            if (editor.settings.workspaces[index].name == editor.settings.lastWs &&
-                open_workspace(editor, renderer, ui, index))
-                break;
+    // A single game folder (the usual Steam install) opens by itself, as does the last one when asked to; else, or when
+    // that fails, the Game folders window asks.
+    const std::vector<Workspace>& folders = editor.settings.workspaces;
+    for (int index = 0; index < (int)folders.size(); index++) {
+        bool last = editor.settings.autoOpenLast && folders[index].name == editor.settings.lastWs;
+        bool chosen = folders.size() == 1 || last;
+        if (chosen && open_workspace(editor, renderer, ui, index))
+            break;
+    }
+    ui.showWorkspaces = editor.settings.wsOpen < 0;
     editor.log.status = editor.settings.wsOpen >= 0 ? editor.log.status : "choose a game folder";
 }
 

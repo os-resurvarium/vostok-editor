@@ -28,24 +28,29 @@ static void ws_table(Editor& editor, Renderer& renderer, UiState& ui) {
             ui.editWorkspace = ui.editWorkspace == index ? -1 : index;
         ImGui::SameLine();
         ImGui::BeginDisabled(index == editor.settings.wsOpen);
-        if (ImGui::SmallButton("Remove")) {
+        bool confirming = ui.removeWorkspace == index;  // Remove needs a second click
+        bool remove = ImGui::SmallButton(confirming ? "Remove it (its edits stay on disk)" : "Remove");
+        ImGui::EndDisabled();
+        if (remove && !confirming)
+            ui.removeWorkspace = index;
+        if (remove && confirming) {
             editor.settings.workspaces.erase(editor.settings.workspaces.begin() + index);
             if (editor.settings.wsOpen > index)
                 editor.settings.wsOpen--;
             ui.editWorkspace = -1;
+            ui.removeWorkspace = -1;
             save_settings(editor.settings);
-            ImGui::EndDisabled();
             ImGui::PopID();
             break;
         }
-        ImGui::EndDisabled();
         ImGui::PopID();
     }
     ImGui::EndTable();
 }
 
-// Its name is the install's folder name, made unique with a number.
-static void ws_add(Settings& settings, const Renderer& renderer, UiState& ui) {
+// Its name is the install's folder name, made unique with a number; it opens at once.
+static void ws_add(Editor& editor, Renderer& renderer, UiState& ui) {
+    Settings& settings = editor.settings;
     if (!ImGui::Button("Add game folder..."))
         return;
     std::string pickedPath;
@@ -67,9 +72,11 @@ static void ws_add(Settings& settings, const Renderer& renderer, UiState& ui) {
          suffix++)
         workspace.name = base + " " + std::to_string(suffix);
     settings.workspaces.push_back(workspace);
-    ui.editWorkspace = (int)settings.workspaces.size() - 1;
     settings.wsError.clear();
     save_settings(settings);
+    int index = (int)settings.workspaces.size() - 1;
+    confirm_unsaved(editor, ui, "switch game folders",
+                    [&editor, &renderer, &ui, index] { open_workspace(editor, renderer, ui, index); });
 }
 
 static void ws_path_row(HWND window, const char* label, std::string& value, bool folder, const char* help, int id,
@@ -145,7 +152,7 @@ void ui_workspaces(Editor& editor, Renderer& renderer, UiState& ui) {
         ws_table(editor, renderer, ui);
         if (editor.settings.workspaces.empty())
             theme::warning("No game folder yet: add one (the Survarium install or its game folder).");
-        ws_add(editor.settings, renderer, ui);
+        ws_add(editor, renderer, ui);
         if (!editor.settings.wsError.empty())
             ImGui::TextColored(theme::vec(theme::ERROR_TEXT), "%s", editor.settings.wsError.c_str());
         ws_settings(editor.settings, renderer, ui);

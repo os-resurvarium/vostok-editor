@@ -65,8 +65,9 @@ struct UiState {
     bool drawerPending = false;
     bool showWorkspaces = false, showOpen = false, showPort = false, showImport = false, showLog = false,
          showDemo = false, showStyleEditor = false, showHistory = false, showAbout = false;
-    // Game folders window: the folder whose settings are open (-1: none).
-    int editWorkspace = -1;
+    // Game folders window: the folder whose settings are open, the one whose Remove waits for its second click (-1:
+    // none).
+    int editWorkspace = -1, removeWorkspace = -1;
     OutlinerUi outliner;
     char projFilter[128] = "";
     bool checkNow = false;
