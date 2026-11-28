@@ -53,8 +53,8 @@ static CommandSpec toggle(const char* id, const char* name, const char* group, F
     return spec;
 }
 // gizmo -1: the gizmo stays.
-static CommandSpec tool_command(const char* id, const char* name, int tool, int gizmo = -1) {
-    CommandSpec spec = command(id, name, "Tools", 0, [tool, gizmo](CommandContext& context) {
+static CommandSpec tool_command(const char* id, const char* name, int tool, int gizmo = -1, ImGuiKeyChord key = 0) {
+    CommandSpec spec = command(id, name, "Tools", key, [tool, gizmo](CommandContext& context) {
         EditTools& tools = context.editor.tools;
         if (tool == T_MEASURE || tools.tool == T_MEASURE)
             tools.measure.points.clear();
@@ -384,12 +384,14 @@ static void add_port_commands(CommandRegistry& registry) {
 }
 
 static void add_tool_commands(CommandRegistry& registry) {
-    add_command(registry, tool_command("tools.select", "Select tool", T_SELECT));
+    // Q, W and E fly the camera (as A, S, D), so the transform keys sit beside them: R rotates, T moves (translate),
+    // Y scales; V selects, as in most design tools.
+    add_command(registry, tool_command("tools.select", "Select tool", T_SELECT, -1, ImGuiKey_V));
     add_command(registry, tool_command("tools.place", "Place tool (the asset browser's model)", T_PLACE));
     add_command(registry, tool_command("tools.brush", "Scatter brush (the brush's models)", T_BRUSH));
-    add_command(registry, tool_command("tools.move", "Move gizmo", T_SELECT, 0));
-    add_command(registry, tool_command("tools.rotate", "Rotate gizmo", T_SELECT, 1));
-    add_command(registry, tool_command("tools.scale", "Scale gizmo", T_SELECT, 2));
+    add_command(registry, tool_command("tools.move", "Move gizmo", T_SELECT, 0, ImGuiKey_T));
+    add_command(registry, tool_command("tools.rotate", "Rotate gizmo", T_SELECT, 1, ImGuiKey_R));
+    add_command(registry, tool_command("tools.scale", "Scale gizmo", T_SELECT, 2, ImGuiKey_Y));
     CommandSpec pivot = command("tools.pivot", "Pivot at the objects' origins (off: at the models' centre)", "Tools", 0,
                                 [](CommandContext& context) {
                                     Settings& settings = context.editor.settings;
@@ -500,7 +502,21 @@ static const std::pair<const char*, const char*> kCommandIcons[] = {
     {"help.about", ICON_LC_INFO},
 };
 
+// The reasons the palette shows for a command it cannot run, where the usual ones would not say it.
+static const std::pair<const char*, const char*> kDisabledReasons[] = {
+    {"edit.undo", "nothing to undo"},
+    {"edit.redo", "nothing to redo"},
+    {"edit.paste", "copy objects first"},
+    {"edit.paste_values", "select objects and copy values first"},
+    {"file.cancel_bake", "no bake is running"},
+    {"file.stop_play", "no play test is running"},
+    {"align.distribute_X", "select three or more objects"},
+    {"align.distribute_Y", "select three or more objects"},
+    {"align.distribute_Z", "select three or more objects"},
+};
+
 // Once, before the first frame, in menu order.
+
 void register_editor_commands(CommandRegistry& registry) {
     add_file_commands(registry);
     add_edit_commands(registry);
@@ -516,5 +532,13 @@ void register_editor_commands(CommandRegistry& registry) {
         int index = find_command(registry, id);
         if (index >= 0)
             registry.commands[index].icon = icon;
+    }
+    for (CommandSpec& spec : registry.commands)
+        if (spec.group == "Align")
+            spec.whyDisabled = "select two or more objects";
+    for (auto [id, reason] : kDisabledReasons) {
+        int index = find_command(registry, id);
+        if (index >= 0)
+            registry.commands[index].whyDisabled = reason;
     }
 }

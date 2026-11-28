@@ -80,6 +80,24 @@ static void live_push_changed(Editor& editor, const bc::Node* only = nullptr) {
 }
 #endif
 
+// The 0.69 environment fields most maps change, with plain names; "all environment properties" lists every field.
+static const std::pair<const char*, const char*> kEnvironmentFields[] = {
+    {"sun_elevation", "sun height (degrees)"},
+    {"sun_azimuth", "sun direction (degrees)"},
+    {"sun_intensity_r2", "sun strength"},
+    {"use_sun", "sun on"},
+    {"use_sun_shadows", "sun shadows"},
+    {"sun_tint", "sun colour"},
+    {"sky_intensity", "sky strength"},
+    {"sky_tint", "sky colour"},
+    {"fog_density", "fog density"},
+    {"fog_tint", "fog colour"},
+    {"min_auto_exposure_value", "darkest exposure (EV)"},
+    {"max_auto_exposure_value", "brightest exposure (EV)"},
+    {"use_rain", "rain"},
+    {"sky_clouds_texture", "cloud texture"},
+};
+
 static void environment_section(Editor& editor, Renderer& renderer) {
     bc::Node* environment = env_node(editor.project);
     if (!environment) {
@@ -91,11 +109,11 @@ static void environment_section(Editor& editor, Renderer& renderer) {
     if (environment->child("mie_fog_density"))
         changed |= environment_047(editor.project, *environment);
     else
-        for (const char* key : {"sun_elevation", "sun_azimuth", "sun_intensity_r2", "use_sun", "use_sun_shadows",
-                                "sun_tint", "sky_intensity", "sky_tint", "fog_density", "fog_tint",
-                                "min_auto_exposure_value", "max_auto_exposure_value", "use_rain", "sky_clouds_texture"})
-            if (bc::Node* property = environment->child(key))
-                changed |= edit_node(editor.project, *property, key);
+        for (auto [key, label] : kEnvironmentFields)
+            if (bc::Node* property = environment->child(key)) {
+                changed |= edit_node(editor.project, *property, label);
+                ImGui::SetItemTooltip("%s", key);  // the game's own name of the field
+            }
     // In the developer build green ones are known to the game and can be written into it live.
     if (ImGui::TreeNode("all environment properties")) {
         for (auto& property : environment->kids) {
@@ -185,7 +203,10 @@ static void lighting_check_section(Editor& editor, Renderer& renderer, UiState& 
 void ui_lighting(Editor& editor, Renderer& renderer, UiState& ui, float displayWidth, float displayHeight, float top) {
     ImGui::SetNextWindowPos({displayWidth - 420, top + (displayHeight - top) * 0.62f}, ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize({theme::px(420), (displayHeight - top) * 0.38f}, ImGuiCond_FirstUseEver);
-    if (ImGui::Begin(kLightingTitle)) {
+    bool shown = ImGui::Begin(kLightingTitle);
+    if (shown && !editor.project.loaded)
+        ImGui::TextDisabled("No map open");
+    else if (shown) {
         ImGui::PushItemWidth(theme::value_width(ImGui::GetContentRegionAvail().x));
         lighting_view(renderer);
         environment_section(editor, renderer);

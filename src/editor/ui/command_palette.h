@@ -11,10 +11,10 @@ enum PaletteKind {
     PK_OBJECT
 };
 
-// key: its key in the recent picks (empty: never recorded).
+// key: its key in the recent picks (empty: never recorded); disabled: why a command cannot run now (empty: it can).
 struct PaletteItem {
     PaletteKind kind = PK_COMMAND;
-    std::string label, detail, key;
+    std::string label, detail, key, disabled;
     int score = 0;
     int command = -1;
     AssetKind assetKind = A_MODEL;

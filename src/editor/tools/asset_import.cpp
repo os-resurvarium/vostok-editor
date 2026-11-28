@@ -350,6 +350,17 @@ void sound_place(Editor& editor, Renderer& renderer, const std::string& name, bo
     editor.log.status = "emitter for " + name + " placed at the view centre";
 }
 
+// Disabled until a file and a name are given; its tooltip says which one is missing.
+static bool import_button(const char* label, const std::string& file, const std::string& name) {
+    bool missing = file.empty() || name.empty();
+    ImGui::BeginDisabled(missing);
+    bool pressed = ImGui::Button(label);
+    ImGui::EndDisabled();
+    if (missing)
+        ImGui::SetItemTooltip("%s", file.empty() ? "Choose a file first" : "Give it a name first");
+    return pressed && !missing;
+}
+
 static void ui_import_model(Editor& editor, Renderer& renderer, UiState& ui) {
     ImGui::TextWrapped("OBJ (+MTL), glTF / GLB and binary FBX with their textures become a game model with materials, "
                        "DXT textures and collision. It then appears in the asset browser.");
@@ -390,7 +401,7 @@ static void ui_import_model(Editor& editor, Renderer& renderer, UiState& ui) {
     ImGui::SetNextItemWidth(theme::px(120));
     ImGui::InputInt("largest texture", &ui.impOpt.maxTexture, 0);
     ui.impOpt.maxTexture = std::clamp(ui.impOpt.maxTexture, 64, 4096);
-    if (ImGui::Button("Import##model") && !ui.impFile.empty() && !ui.impName.empty()) {
+    if (import_button("Import##model", ui.impFile, ui.impName)) {
         ui.impOpt.gameMaterial = kImpGameMats[ui.impMat].name;
         ui.impOpt.gameMaterialId = kImpGameMats[ui.impMat].id;
         bool ok = false;
@@ -468,7 +479,7 @@ static void ui_import_texture(Settings& settings, Vfs& vfs, Log& log, Renderer& 
     ui.texMax = std::clamp(ui.texMax, 64, 4096);
     ImGui::SameLine();
     ImGui::Checkbox("flip normal map green##tex", &ui.texFlip);
-    if (ImGui::Button("Import##tex") && !ui.texFile.empty() && !ui.texName.empty()) {
+    if (import_button("Import##tex", ui.texFile, ui.texName)) {
         bool ok = false;
         ui.impReport = texture_import(settings, vfs, renderer, ui.texFile, ui.texName, ui.texReplace, ui.texKind,
                                       ui.texMax, ui.texFlip, ok);
@@ -514,8 +525,8 @@ static void ui_import_sky(Editor& editor, Renderer& renderer, UiState& ui, bool 
         ImGui::SameLine();
         ImGui::Checkbox("hide the cloud layer", &ui.skyHideClouds);
     }
-    if (ImGui::Button(clouds ? "Import and use on this map##clouds" : "Import and use on this map##sky") &&
-        !ui.skyFile[slot].empty() && !ui.skyName[slot].empty()) {
+    if (import_button(clouds ? "Import and use on this map##clouds" : "Import and use on this map##sky",
+                      ui.skyFile[slot], ui.skyName[slot])) {
         bool ok = false;
         ui.impReport = sky_import(editor.settings, editor.vfs, renderer, ui.skyFile[slot], ui.skyName[slot], clouds,
                                   ui.skyPanorama[slot], ui.skyMirror[slot], ok);
@@ -548,7 +559,7 @@ static void ui_import_sound(Editor& editor, Renderer& renderer, UiState& ui) {
     ImGui::InputText("sound name", &ui.sndName);
     ImGui::SetNextItemWidth(theme::px(160));
     ImGui::SliderFloat("volume", &ui.sndVolume, 0.f, 2.f, "%.2f");
-    if (ImGui::Button("Import##snd") && !ui.sndFile.empty() && !ui.sndName.empty()) {
+    if (import_button("Import##snd", ui.sndFile, ui.sndName)) {
         bool ok = false;
         ui.impReport =
             sound_import(editor.settings, editor.vfs, editor.sounds, ui.sndFile, ui.sndName, ui.sndVolume, ok);
@@ -615,7 +626,7 @@ static void ui_import_scene(Editor& editor, Renderer& renderer, UiState& ui) {
         ui.sceneOpt.offset[1] = centre.y;
         ui.sceneOpt.offset[2] = centre.z;
     }
-    if (ImGui::Button("Import into this map##scene") && !ui.sceneFile.empty() && !ui.sceneName.empty()) {
+    if (import_button("Import into this map##scene", ui.sceneFile, ui.sceneName)) {
         ui.sceneOpt.imp.gameMaterial = kImpGameMats[ui.sceneMat].name;
         ui.sceneOpt.imp.gameMaterialId = kImpGameMats[ui.sceneMat].id;
         bool ok = false;
@@ -643,7 +654,7 @@ static void ui_import_terrain(Editor& editor, Renderer& renderer, UiState& ui) {
     ImGui::SameLine();
     if (ImGui::Button("same as the scene##terrain"))
         memcpy(ui.terrOpt.offset, ui.sceneOpt.offset, sizeof ui.terrOpt.offset);
-    if (ImGui::Button("Import into this map##terrain") && !ui.terrFile.empty() && !ui.terrName.empty()) {
+    if (import_button("Import into this map##terrain", ui.terrFile, ui.terrName)) {
         bool ok = false;
         ui.impReport = terrain_import(editor, renderer, fs::u8path(ui.terrFile), ui.terrName, ui.terrOpt, ok);
         logln(editor.log, "> import terrain " + ui.terrFile + "\n" + ui.impReport);
@@ -668,7 +679,7 @@ static void ui_import_vegetation(Editor& editor, Renderer& renderer, UiState& ui
     ImGui::SameLine();
     if (ImGui::Button("same as the scene##veg"))
         memcpy(ui.vegOpt.offset, ui.sceneOpt.offset, sizeof ui.vegOpt.offset);
-    if (ImGui::Button("Import into this map##veg") && !ui.vegFile.empty() && !ui.vegName.empty()) {
+    if (import_button("Import into this map##veg", ui.vegFile, ui.vegName)) {
         bool ok = false;
         ui.impReport = vegetation_import(editor, renderer, fs::u8path(ui.vegFile), ui.vegName, ui.vegOpt, ok);
         logln(editor.log, "> import vegetation " + ui.vegFile + "\n" + ui.impReport);

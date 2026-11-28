@@ -291,6 +291,34 @@ static void test_task_list(WindowTest& test) {
     settle(test);
 }
 
+// Ctrl+K lists a command that cannot run greyed, with its reason; Enter on it does nothing and keeps the list open.
+static void test_palette_disabled(WindowTest& test) {
+    UiState& ui = test.ui;
+    open_palette(ui);
+    ui.palette.query = "Redo";
+    settle(test);
+    int redo = -1;
+    for (int index = 0; index < (int)ui.palette.results.size(); index++)
+        if (ui.palette.results[index].label == "Redo")
+            redo = index;
+    check(test, redo >= 0 && ui.palette.results[redo].disabled == "nothing to redo",
+          "Ctrl+K: Redo with nothing to redo is listed with its reason");
+    ui.palette.selected = std::max(redo, 0);
+    int done = test.editor.project.history.done;
+    press(test, ImGuiKey_Enter);
+    check(test, ui.palette.open && test.editor.project.history.done == done,
+          "Enter on it does nothing; the palette stays open");
+    press(test, ImGuiKey_Escape);
+    check(test, !ui.palette.open, "Escape closes the palette");
+    bool fog = test.renderer.view.fog;
+    open_palette(ui);
+    ui.palette.query = "Fog";
+    settle(test);
+    press(test, ImGuiKey_Enter);
+    check(test, !ui.palette.open && test.renderer.view.fog != fog, "Enter runs the first command (Fog) and closes it");
+    test.renderer.view.fog = fog;
+}
+
 static const char* const kUnsavedTitle = "Unsaved changes###unsaved";
 static bool unsaved_question_open() {
     const ImGuiWindow* top = GImGui->OpenPopupStack.empty() ? nullptr : GImGui->OpenPopupStack.back().Window;
@@ -431,6 +459,7 @@ int cli_window_test(Editor& editor, Renderer& renderer, UiState& ui, const CliAr
         test_docked_windows(test);
         test_task_list(test);
         test_menus_escape(test);
+        test_palette_disabled(test);
         test_unsaved_question(test, args.project);
     }
     test.report += test.ok ? "OK\n" : "FAIL\n";

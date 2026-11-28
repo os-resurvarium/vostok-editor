@@ -17,6 +17,8 @@ struct CommandSpec {
     std::function<bool(CommandContext&)> checked;
     bool repeats = false;
     const char* icon = nullptr;
+    // Why it cannot run now, when that is not the usual (no game folder, no map, a tool running, no selection).
+    const char* whyDisabled = nullptr;
 };
 
 // keys[i]: command i's current key (its default or the user's binding; 0: none).

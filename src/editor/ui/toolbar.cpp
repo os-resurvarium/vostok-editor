@@ -20,9 +20,8 @@ static void command_button(CommandContext& context, const char* id, const char* 
     if (theme::icon_button(id, icon, command_checked(registry, command, context)))
         run_command(registry, command, context);
     ImGui::EndDisabled();
-    std::string key = chord_text(registry.keys[command]);
-    theme::item_tooltip(tooltip ? tooltip : registry.commands[command].name.c_str(),
-                        key.empty() ? "no key (Help > Keyboard shortcuts sets one)" : key.c_str());
+    std::string key = chord_text(registry.keys[command]);  // empty: no key line (Help > Keyboard shortcuts sets one)
+    theme::item_tooltip(tooltip ? tooltip : registry.commands[command].name.c_str(), key.c_str());
 }
 static void switch_button(const char* id, const char* icon, bool& on, const char* tooltip) {
     if (theme::icon_button(id, icon, on))

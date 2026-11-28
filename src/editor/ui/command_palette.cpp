@@ -117,6 +117,21 @@ static const std::string& match_name(const Editor& editor, const UiState& ui, co
         return object_name(editor.project.inst[match.first]);
     return ui.commands.commands[match.first].name;
 }
+// The command's own reason, else the usual one, in the order a user meets them.
+static std::string disabled_reason(CommandContext& context, const CommandSpec& spec) {
+    const Editor& editor = context.editor;
+    if (spec.whyDisabled)
+        return spec.whyDisabled;
+    if (editor.settings.wsOpen < 0)
+        return "open a game folder first";
+    if (!editor.project.loaded)
+        return "open a map first";
+    if (editor.jobs.running)
+        return "wait until the running tool has finished";
+    if (!editor.sel.valid())
+        return "select an object first";
+    return "not available right now";
+}
 static PaletteItem make_item(CommandContext& context, const Match& match) {
     PaletteItem item;
     item.kind = match.kind;
@@ -140,6 +155,8 @@ static PaletteItem make_item(CommandContext& context, const Match& match) {
             item.detail += "  " + chord_text(registry.keys[match.first]);
         item.key = "command:" + registry.commands[match.first].id;
         item.command = match.first;
+        if (!command_enabled(registry, match.first, context))
+            item.disabled = disabled_reason(context, registry.commands[match.first]);
     }
     return item;
 }
@@ -201,15 +218,20 @@ void open_palette(UiState& ui) {
     ui.palette.selected = 0;
 }
 
+// After the query box: the box itself takes Enter and Escape and lets go of the keyboard in that frame, so those count
+// when it was just deactivated too. True on Enter.
 static bool palette_keys(PaletteUi& palette) {
+    bool active = ImGui::IsItemActive();
+    if (!active && !ImGui::IsItemDeactivated())
+        return false;
     int count = (int)palette.results.size();
-    if (ImGui::IsKeyPressed(ImGuiKey_DownArrow))
+    if (active && ImGui::IsKeyPressed(ImGuiKey_DownArrow))
         palette.selected = std::min(palette.selected + 1, count - 1);
-    if (ImGui::IsKeyPressed(ImGuiKey_UpArrow))
+    if (active && ImGui::IsKeyPressed(ImGuiKey_UpArrow))
         palette.selected = std::max(palette.selected - 1, 0);
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape))
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false))
         palette.open = false;
-    return ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
+    return ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false);
 }
 // Fixed width (the widest kind's), so the names line up.
 static void kind_label(const char* word) {
@@ -249,17 +271,20 @@ static int palette_list(PaletteUi& palette, bool scrollToSelected) {
     while (clipper.Step())
         for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; row++) {
             const PaletteItem& item = palette.results[row];
+            bool disabled = !item.disabled.empty();
             ImGui::PushID(row);
-            if (ImGui::Selectable("##row", row == palette.selected, ImGuiSelectableFlags_AllowOverlap))
+            if (ImGui::Selectable("##row", row == palette.selected, ImGuiSelectableFlags_AllowOverlap) && !disabled)
                 picked = row;
             if (scrollToSelected && row == palette.selected)
                 ImGui::SetScrollHereY();
+            ImGui::BeginDisabled(disabled);  // greyed, with the reason in place of the details
             ImGui::SameLine(0, 0);
             kind_label(kKindWords[item.kind]);
             ImGui::SameLine();
             marked_name(item.label, palette.resultsFor);
             ImGui::SameLine();
-            ImGui::TextDisabled("%s", item.detail.c_str());
+            ImGui::TextDisabled("%s", disabled ? ("(" + item.disabled + ")").c_str() : item.detail.c_str());
+            ImGui::EndDisabled();
             ImGui::PopID();
         }
     return picked;
@@ -287,7 +312,7 @@ void ui_command_palette(Editor& editor, Renderer& renderer, UiState& ui) {
         ImGui::InputTextWithHint("##query", "commands, settings, assets, objects (t:model, tri<5000 ...)",
                                  &palette.query);
         int selectedBefore = palette.selected;
-        bool enter = ImGui::IsItemActive() && palette_keys(palette);
+        bool enter = palette_keys(palette);
         if (palette.query != palette.resultsFor) {
             auto started = std::chrono::steady_clock::now();
             palette.results = palette_results(editor, renderer, ui, palette.query, kShownResults);
@@ -301,8 +326,10 @@ void ui_command_palette(Editor& editor, Renderer& renderer, UiState& ui) {
         ImGui::EndChild();
         ImGui::TextDisabled("%d found  |  Up / Down choose, Enter runs, Esc closes", (int)palette.results.size());
         ImGui::SetItemTooltip("searched in %.1f ms", palette.searchMs);
-        if (enter && !palette.results.empty())
+        if (enter && !palette.results.empty() && palette.results[palette.selected].disabled.empty())
             picked = palette.selected;
+        else if (enter)
+            palette.focus = true;  // a command that cannot run: nothing happens, the box keeps the keyboard
         if (picked >= 0) {
             PaletteItem item = palette.results[picked];
             palette.open = false;
