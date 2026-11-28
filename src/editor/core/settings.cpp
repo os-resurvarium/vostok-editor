@@ -6,10 +6,10 @@ bool tools_ok(const fs::path& folder) {
     std::error_code ec;
     return !folder.empty() && fs::exists(folder / "tools" / "bake.py", ec);
 }
-// The full tools (tools/cli.py) are needed for porting from 0.47 and weather variants.
+// The full tools (tools/cli.py: porting from 0.47, weather variants) are developer-only.
 bool tools_full(const Settings& settings) {
     std::error_code ec;
-    return fs::exists(settings.root / "tools" / "cli.py", ec);
+    return kDeveloperFeatures && fs::exists(settings.root / "tools" / "cli.py", ec);
 }
 void apply_tools_dir(Settings& settings) {
     if (!settings.toolsDir.empty() && tools_ok(fs::u8path(settings.toolsDir))) {

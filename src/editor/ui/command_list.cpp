@@ -200,13 +200,14 @@ static void add_edit_commands(CommandRegistry& registry) {
                                   }));
     add_command(registry, toggle("edit.sync_collision", "Move collision with its mesh", "Edit",
                                  [](CommandContext& context) -> bool& { return context.editor.syncCollision; }));
-    add_command(registry, command(
-                              "edit.meshes047", "Meshes from 0.47...", "Edit", 0,
-                              [](CommandContext& context) {
-                                  show_window(context.ui.showImport, kMeshes047Title);
-                                  find_047(context.editor);
-                              },
-                              map_open));
+    if (kDeveloperFeatures)
+        add_command(registry, command(
+                                  "edit.meshes047", "Meshes from 0.47...", "Edit", 0,
+                                  [](CommandContext& context) {
+                                      show_window(context.ui.showImport, kMeshes047Title);
+                                      find_047(context.editor);
+                                  },
+                                  map_open));
     add_command(registry,
                 command(
                     "edit.import", "Import asset (model, texture, skybox, clouds, sound)...", "Edit", 0,
@@ -272,8 +273,10 @@ static void add_view_commands(CommandRegistry& registry) {
                                  [](CommandContext& context) -> bool& { return context.renderer.view.gameLook; }));
     add_command(registry, toggle("view.unlit", "Unlit (albedo)", "View",
                                  [](CommandContext& context) -> bool& { return context.renderer.view.unlit; }));
-    add_command(registry, toggle("view.flip_blend", "Flip vertex blend", "View",
-                                 [](CommandContext& context) -> bool& { return context.renderer.view.flipBlend; }));
+    if (kDeveloperFeatures)
+        add_command(registry, toggle("view.flip_blend", "Flip vertex blend", "View", [](CommandContext& context) -> bool& {
+                        return context.renderer.view.flipBlend;
+                    }));
     add_command(registry, toggle("view.light_check", "Lighting check (probe coverage)", "View",
                                  [](CommandContext& context) -> bool& { return context.renderer.view.lightCheck; }));
     add_command(registry, toggle("view.game_view", "Game view (in-game look)", "View",
@@ -345,7 +348,8 @@ static void add_camera_commands(CommandRegistry& registry) {
     }
 }
 
-static void add_tool_commands(CommandRegistry& registry) {
+// The 0.47 port tools: developer-only.
+static void add_port_commands(CommandRegistry& registry) {
     auto hasReference = [](CommandContext& context) {
         const Settings& settings = context.editor.settings;
         return tools_full(settings) && settings.wsOpen >= 0 && !settings.workspaces[settings.wsOpen].reference.empty();
@@ -364,6 +368,9 @@ static void add_tool_commands(CommandRegistry& registry) {
                               [hasReference](CommandContext& context) {
                                   return hasReference(context) && !context.editor.jobs.running;
                               }));
+}
+
+static void add_tool_commands(CommandRegistry& registry) {
     add_command(registry, command(
                               "tools.check_lighting", "Check lighting", "Tools", 0,
                               [](CommandContext& context) {
@@ -482,6 +489,8 @@ void register_editor_commands(CommandRegistry& registry) {
     add_view_commands(registry);
     add_scale_commands(registry);
     add_camera_commands(registry);
+    if (kDeveloperFeatures)
+        add_port_commands(registry);
     add_tool_commands(registry);
     add_help_commands(registry);
     for (auto [id, icon] : kCommandIcons) {

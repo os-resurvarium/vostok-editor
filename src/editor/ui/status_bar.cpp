@@ -46,9 +46,9 @@ static const char* saved_word(const Editor& editor, const std::vector<Task>& tas
 }
 static float status_right_width(const Editor& editor) {
     ImGui::PushFont(theme::font(theme::FONT_MONO));
-    float width = ImGui::CalcTextSize("0000.0 ms").x;
+    float width = kDeveloperFeatures ? ImGui::CalcTextSize("0000.0 ms").x + theme::px(kGap) : 0;
     if (!editor.selSet.empty())
-        width += theme::px(kGap) + ImGui::CalcTextSize("00000 selected").x;
+        width += ImGui::CalcTextSize("00000 selected").x + theme::px(kGap);
     ImGui::PopFont();
     if (editor.project.loaded)
         width += theme::px(kGap + kSmallGap) + ImGui::GetTextLineHeight() + ImGui::CalcTextSize("autosaving").x;
@@ -59,14 +59,16 @@ static void status_right(const Editor& editor, const std::vector<Task>& tasks, f
     float milliseconds = editor.settings.headless ? 0 : 1000 / std::max(ImGui::GetIO().Framerate, 1.f);
     ImGui::SetCursorScreenPos({left, top});
     ImGui::PushFont(theme::font(theme::FONT_MONO));
-    ImGui::Text("%.1f ms", milliseconds);
-    if (!editor.selSet.empty()) {
+    if (kDeveloperFeatures) {
+        ImGui::Text("%.1f ms", milliseconds);
         ImGui::SameLine(0, theme::px(kGap));
+    }
+    if (!editor.selSet.empty()) {
         ImGui::Text("%d selected", (int)editor.selSet.size());
+        ImGui::SameLine(0, theme::px(kGap));
     }
     ImGui::PopFont();
     if (editor.project.loaded) {
-        ImGui::SameLine(0, theme::px(kGap));
         const char* word = saved_word(editor, tasks);
         lamp(word[0] == 'u' ? theme::WARN : word[0] == 'a' ? theme::ACCENT : theme::OK);
         ImGui::SameLine(0, theme::px(kSmallGap));

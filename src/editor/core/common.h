@@ -35,10 +35,14 @@
 #include "core/binconfig.h"
 #include "core/version.h"
 // VOSTOK_RELEASE (the Release configuration): no development-PC defaults, no live link, no in-game editor.
+// kDeveloperFeatures is the one switch for the developer-only interface (the 0.47 port tools, timing figures,
+// renderer debugging): shown in a developer build, never in the release package.
 #ifdef VOSTOK_RELEASE
 #define DEV_DEFAULT(...)
+inline constexpr bool kDeveloperFeatures = false;
 #else
 #define DEV_DEFAULT(...) __VA_ARGS__
+inline constexpr bool kDeveloperFeatures = true;
 #endif
 #if __has_include("embedded_shaders.h")
 #include "embedded_shaders.h"  // written by package.py: the package has no shader files

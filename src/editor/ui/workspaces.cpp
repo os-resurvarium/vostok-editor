@@ -101,17 +101,19 @@ static void ws_settings(Settings& settings, const Renderer& renderer, const UiSt
     ImGui::SetNextItemWidth(theme::px(300));
     changed |= ImGui::InputText("name", &workspace.name);
     ws_path_row(window, "game folder", workspace.game, true, nullptr, 1, changed);
-    ws_path_row(window, "0.47 folder", workspace.reference, true,
-                "optional: a 0.47b2 game folder for Tools > Port map, evening / rain variants and Meshes from 0.47. "
-                "Editing, Bake and Play never need it",
-                2, changed);
-    if (ImGui::BeginCombo("##ref", "use another game folder")) {
-        for (auto& other : settings.workspaces)
-            if (&other != &workspace && ImGui::Selectable(other.name.c_str())) {
-                workspace.reference = other.game;
-                changed = true;
-            }
-        ImGui::EndCombo();
+    if (kDeveloperFeatures) {
+        ws_path_row(window, "0.47 folder", workspace.reference, true,
+                    "optional: a 0.47b2 game folder for Tools > Port map, evening / rain variants and Meshes from "
+                    "0.47. Editing, Bake and Play never need it",
+                    2, changed);
+        if (ImGui::BeginCombo("##ref", "use another game folder")) {
+            for (auto& other : settings.workspaces)
+                if (&other != &workspace && ImGui::Selectable(other.name.c_str())) {
+                    workspace.reference = other.game;
+                    changed = true;
+                }
+            ImGui::EndCombo();
+        }
     }
     ws_path_row(window, "test copy", workspace.install, true,
                 "where Bake builds the playable test copy: a new, empty folder of its own. NEVER a game "

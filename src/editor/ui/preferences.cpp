@@ -46,7 +46,7 @@ void ui_preferences(Editor& editor, UiState& ui) {
         if (changed && !settings.headless)
             save_settings(settings);
         ImGui::TextDisabled("into %s", autosave_root(settings.overlay).u8string().c_str());
-        {
+        if (kDeveloperFeatures) {
             std::lock_guard<std::mutex> lock(editor.autosaver.mutex);
             if (editor.autosaver.bytes)
                 ImGui::TextDisabled("last: %.1f MB, %.1f ms in the frame, %.0f ms written on its own thread",
