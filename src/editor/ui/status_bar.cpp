@@ -51,7 +51,7 @@ static float status_right_width(const Editor& editor) {
         width += ImGui::CalcTextSize("00000 selected").x + theme::px(kGap);
     ImGui::PopFont();
     if (editor.project.loaded)
-        width += theme::px(kGap + kSmallGap) + ImGui::GetTextLineHeight() + ImGui::CalcTextSize("autosaving").x;
+        width += theme::px(kSmallGap) + ImGui::GetTextLineHeight() + ImGui::CalcTextSize("autosaving").x;
     return width;
 }
 static void status_right(const Editor& editor, const std::vector<Task>& tasks, float left, float top) {
