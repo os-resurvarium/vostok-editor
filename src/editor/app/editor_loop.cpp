@@ -21,8 +21,26 @@ static float window_ui_scale(const Settings& settings, HWND window) {
     return theme::ui_scale(settings.uiScale, ImGui_ImplWin32_GetDpiScaleForHwnd(window), screenHeight);
 }
 
+// The window as created (main.cpp), centred on its screen's work area; maximised when that is smaller (a laptop, a
+// high Windows scaling). Returns how to show it.
+static int place_window(HWND window) {
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof monitor;
+    GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY), &monitor);
+    const RECT& work = monitor.rcWork;
+    RECT frame{};
+    GetWindowRect(window, &frame);
+    int width = frame.right - frame.left, height = frame.bottom - frame.top;
+    bool tooBig = width > work.right - work.left || height > work.bottom - work.top;
+    width = std::min(width, (int)(work.right - work.left));  // restored from maximised, it still fits
+    height = std::min(height, (int)(work.bottom - work.top));
+    SetWindowPos(window, nullptr, (work.left + work.right - width) / 2, (work.top + work.bottom - height) / 2, width,
+                 height, SWP_NOZORDER | SWP_NOACTIVATE);
+    return tooBig ? SW_SHOWMAXIMIZED : SW_SHOWDEFAULT;
+}
+
 static void start_editor(Editor& editor, Renderer& renderer, UiState& ui) {
-    ShowWindow(renderer.window, SW_SHOWDEFAULT);
+    ShowWindow(renderer.window, place_window(renderer.window));
     UpdateWindow(renderer.window);
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();

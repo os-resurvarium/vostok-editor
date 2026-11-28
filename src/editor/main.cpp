@@ -122,12 +122,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
                    0,
                    0,
                    inst,
-                   LoadIcon(nullptr, IDI_APPLICATION),
+                   LoadIconW(inst, MAKEINTRESOURCEW(1)),  // resources/vostok.rc
                    LoadCursor(nullptr, IDC_ARROW),
                    nullptr,
                    nullptr,
                    L"VostokEditor",
-                   nullptr};
+                   (HICON)LoadImageW(inst, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON),
+                                     GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR)};
     RegisterClassExW(&wc);
     // The modes left draw offscreen into a hidden window (the editor shows its window itself).
     bool offscreen = !args.mode.empty();
@@ -143,7 +144,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     fs::path debugLog = editor.settings.d3dDebug ? exeDir / "d3d_debug.log" : fs::path();
 #endif
     if (!init_d3d(renderer, renderer.window, debugLog)) {
-        MessageBoxW(nullptr, L"Direct3D 11 init failed", L"Vostok Editor", MB_OK);
+        MessageBoxW(nullptr,
+                    L"Direct3D 11 could not be started. Update your graphics driver (from the maker of your graphics "
+                    L"card) and start Vostok Editor again.",
+                    L"Vostok Editor", MB_OK | MB_ICONERROR);
         return 1;
     }
     return offscreen ? run_offscreen_mode(editor, renderer, ui, args) : run_editor(editor, renderer, ui);
