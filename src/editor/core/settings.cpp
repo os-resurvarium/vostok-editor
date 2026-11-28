@@ -143,7 +143,7 @@ bool load_settings(Settings& settings) {
         std::string key = line.substr(0, equals), value = line.substr(equals + 1);
         if (!inWs) {
             if (key == "python")
-                settings.python = value;
+                settings.python = value == "python" ? "" : value;  // older versions wrote their default
             else if (key == "tools") {
                 if (!settings.toolsFromCli) {
                     settings.toolsDir = value;

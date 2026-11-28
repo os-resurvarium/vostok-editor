@@ -4,6 +4,14 @@ Vostok Editor includes the following work by others. Their licences apply to tho
 under the Mozilla Public License 2.0 (`LICENSE`). The full texts sit next to the code in `external/`; the release
 package holds the same files (fonts under `fonts/`, the others under `external/`).
 
+## Python 3.13.17 (release package only)
+
+Python Software Foundation License Version 2, Copyright (c) 2001 Python Software Foundation; All Rights Reserved.
+The release package ships python.org's Windows embeddable package (x64) unmodified in `python/`, to run the bake and
+play test tools. Its `python/LICENSE.txt` holds the full licence and those of the libraries in that build (bzip2,
+libffi, OpenSSL, SQLite, xz, zlib and others) and of the Microsoft runtime files (`vcruntime140*.dll`). Not in this
+repository: `scripts/package.py` downloads it and checks its SHA-256.
+
 ## Dear ImGui 1.91.5 (docking branch)
 
 MIT licence, Copyright (c) 2014-2024 Omar Cornut. Full text: `external/imgui/LICENSE.txt`. Compiled in, with its

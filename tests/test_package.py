@@ -1,7 +1,9 @@
 import os
 import struct
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
@@ -54,6 +56,20 @@ class ImportTable(unittest.TestCase):
     def test_a_clean_exe_has_none(self):
         exe = pe_importing('CreateFileW', 'ReadFile', 'ordinal')
         self.assertFalse(package.FORBIDDEN_IMPORTS & package.imported_functions(exe))
+
+
+class BundledPython(unittest.TestCase):
+    def test_a_download_with_another_hash_is_refused_and_removed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cached = os.path.join(folder, 'python.zip')
+            open(cached, 'wb').write(b'not the pinned package')
+            with mock.patch.object(package, 'PYTHON_ZIP', cached), self.assertRaises(SystemExit):
+                package.python_package()
+            self.assertFalse(os.path.exists(cached))
+
+    def test_the_pin_is_a_sha256(self):
+        self.assertRegex(package.PYTHON_SHA256, r'^[0-9a-f]{64}$')
+        self.assertIn(package.PYTHON_VERSION, package.PYTHON_URL)
 
 
 if __name__ == '__main__':

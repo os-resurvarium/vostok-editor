@@ -320,7 +320,7 @@ static void test_bake(PrefabTest& test, const std::string& map, const fs::path& 
     auto quote = [](const fs::path& path) {
         return "\"" + path.u8string() + "\"";
     };
-    std::string commandLine = settings.python + " -I -B " + quote(settings.root / "tools" / "bake.py") + " --game " +
+    std::string commandLine = python_command(settings) + " -I -B " + quote(settings.root / "tools" / "bake.py") + " --game " +
                               quote(settings.game069) + " --overlay " + quote(settings.overlay) + " --archives " +
                               quote(folder / "archives") + " --cache " + quote(settings.root / "work");
     int code = run_hidden(commandLine, settings.root, folder / "bake.log");

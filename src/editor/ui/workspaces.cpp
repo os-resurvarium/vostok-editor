@@ -127,30 +127,6 @@ static void ws_settings(Settings& settings, const Renderer& renderer, const UiSt
         save_settings(settings);
 }
 
-static void ws_tools(Settings& settings, const Renderer& renderer) {
-    ImGui::SetNextItemWidth(theme::px(560));
-    bool changed = ImGui::InputTextWithHint(
-        "##toolsdir", "found automatically - or name the folder that holds the tools folder", &settings.toolsDir);
-    ImGui::SameLine();
-    if (ImGui::Button("Browse...##toolsdir") && pick_path(renderer.window, settings.toolsDir, true))
-        changed = true;
-    ImGui::SameLine();
-    ImGui::TextUnformatted("Tools folder");
-    if (changed && !settings.toolsFromCli) {
-        apply_tools_dir(settings);
-        save_settings(settings);
-    }
-    if (tools_ok(settings.root))
-        ImGui::TextDisabled("helper tools in use: %s%s", settings.root.u8string().c_str(),
-                            !settings.toolsDir.empty() && settings.root != fs::u8path(settings.toolsDir)
-                                ? "   (the folder above has no tools: using the one found)"
-                                : "");
-    else
-        ImGui::TextColored(theme::vec(theme::ERROR_TEXT),
-                           "No helper tools found: choose the folder that holds the tools "
-                           "folder of the editor. Without it Bake does not work.");
-}
-
 void ui_workspaces(Editor& editor, Renderer& renderer, UiState& ui) {
     if (!ui.showWorkspaces)
         return;
@@ -174,16 +150,9 @@ void ui_workspaces(Editor& editor, Renderer& renderer, UiState& ui) {
             ImGui::TextColored(theme::vec(theme::ERROR_TEXT), "%s", editor.settings.wsError.c_str());
         ws_settings(editor.settings, renderer, ui);
         ImGui::Separator();
-        ws_tools(editor.settings, renderer);
-        ImGui::SetNextItemWidth(theme::px(240));
-        if (ImGui::InputText("Python command", &editor.settings.python))
-            save_settings(editor.settings);
-        ImGui::SameLine();
-        ImGui::TextDisabled(tools_full(editor.settings) ? "(for Bake and weather variants)" : "(for Bake)");
         if (ImGui::Checkbox("At start, open the last game folder without asking", &editor.settings.autoOpenLast))
             save_settings(editor.settings);
         ImGui::TextDisabled("Vostok Editor %s - by Dunnyel and his friend Claude", VOSTOK_VERSION);
-        ImGui::TextDisabled("settings: %s", editor.settings.settingsFile.u8string().c_str());
     }
     ImGui::End();
     if (!open)

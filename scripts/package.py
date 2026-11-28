@@ -5,12 +5,15 @@
 import argparse
 import ast
 import datetime
+import hashlib
+import io
 import os
 import re
 import shutil
 import struct
 import subprocess
 import sys
+import urllib.request
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,6 +55,13 @@ FORBIDDEN_IMPORTS = {
     'CreateRemoteThread',
     'VirtualQueryEx',
 }
+# The Python that runs the bake and play tools (stdlib only): python.org's Windows embeddable package, unmodified in
+# python/. Downloaded once into the package build folder and checked against this SHA-256 (python.org publishes it in
+# the file's .sigstore bundle); never committed.
+PYTHON_VERSION = '3.13.17'
+PYTHON_URL = f'https://www.python.org/ftp/python/{PYTHON_VERSION}/python-{PYTHON_VERSION}-embed-amd64.zip'
+PYTHON_SHA256 = '9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38'
+PYTHON_ZIP = os.path.join(BUILD, f'python-{PYTHON_VERSION}-embed-amd64.zip')
 SETTINGS = 'VostokEditor.ini'  # written by a running editor; never packaged, never deleted
 # The editor's own files in a working copy: kept, never packaged.
 USER_FILES = (
@@ -105,9 +115,10 @@ The first time, the tab is filled with 47 buildings and landmarks cut from the s
 
 BAKE (F7)
 Builds a separate, playable copy of your game with your edits; your game itself is not changed.
-It needs Python 3.10 or newer (set the command in the Game folders window if "python" is not it)
-and a test copy folder (Settings of the game folder). The tools folder next to the exe holds the
-bake tool; keep the two together, or name the folder that holds it in the Game folders window.
+It runs on the Python {python_version} in the python folder next to the exe (nothing to install)
+and needs a test copy folder (Settings of the game folder). The tools folder next to the exe holds
+the bake tool; keep the exe, tools and python together. Preferences > Advanced can name another
+Python or tools folder.
 When Bake cannot start, the Bake window says why and has a button to the fix.
 The first bake asks for the test copy folder and shows the warnings below; read them.
 The copy's survarium.exe is changed in one place so that it accepts the added archive. Run the
@@ -155,6 +166,8 @@ Fonts (fonts\\, each with its licence file next to it, unmodified):
 Compiled in: stb_vorbis by Sean Barrett (public domain / MIT), the icon names of
 IconFontCppHeaders by Juliette Foucaut and Doug Binks (zlib licence, below), and Dear ImGui
 (MIT licence, below).
+Python {python_version} (python\\): python.org's Windows embeddable package, unmodified; Python Software
+Foundation License Version 2 and the licences of the libraries it includes (python\\LICENSE.txt).
 
 {icon_names_licence}
 
@@ -275,6 +288,58 @@ def imported_functions(exe):
     return names
 
 
+def python_package():
+    """Returns the bytes of the pinned Python embeddable package: the cached copy, else downloaded; checked."""
+    if not os.path.exists(PYTHON_ZIP):
+        os.makedirs(BUILD, exist_ok=True)
+        print(f'downloading {PYTHON_URL}')
+        with urllib.request.urlopen(PYTHON_URL, timeout=120) as response:
+            data = response.read()
+        partial = PYTHON_ZIP + '.part'
+        open(partial, 'wb').write(data)
+        os.replace(partial, PYTHON_ZIP)
+    data = open(PYTHON_ZIP, 'rb').read()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != PYTHON_SHA256:
+        os.remove(PYTHON_ZIP)
+        sys.exit(f'{PYTHON_URL}: SHA-256 {digest}, expected {PYTHON_SHA256} (the cached copy was removed)')
+    return data
+
+
+def place_python(dst):
+    """Unpacks the checked Python into dst/python; returns the package paths of its files."""
+    folder = os.path.join(dst, 'python')
+    shutil.rmtree(folder, ignore_errors=True)
+    with zipfile.ZipFile(io.BytesIO(python_package())) as archive:  # the very bytes that were checked
+        names = [name for name in archive.namelist() if not name.endswith('/')]
+        if any(name.startswith(('/', '\\')) or '..' in name.split('/') for name in names):
+            sys.exit('the Python package holds a path outside its folder')
+        archive.extractall(folder)
+    return {'python/' + name for name in names}
+
+
+def bundled_python_check(dst, workdir):
+    """Runs the package's own Python on its tools: every shipped module imports, and bake.py and playtest.py start."""
+    python = os.path.join(dst, 'python', 'python.exe')
+    tools = os.path.join(dst, 'tools')
+    modules = [rel[: -len('.py')].replace('/__init__', '').replace('/', '.') for rel in TOOLS]
+    check = (
+        'import importlib, sys; sys.path.insert(0, r"{0}"); '
+        'assert all(importlib.import_module(name).__file__.startswith(r"{0}") for name in {1!r}); '
+        'print("tools import from the package with its own Python " + sys.version.split()[0])'
+    ).format(tools, modules)
+    result = subprocess.run([python, '-I', '-B', '-c', check], capture_output=True, text=True, cwd=workdir)
+    if result.returncode:
+        sys.exit('package import check failed:\n' + result.stderr[-2000:])
+    print(result.stdout.strip())
+    for script in ('bake.py', 'playtest.py'):
+        started = subprocess.run([python, '-I', '-B', os.path.join(tools, script), '--help'], capture_output=True,
+                                 text=True, cwd=workdir)
+        if started.returncode or 'usage:' not in started.stdout:
+            sys.exit(f'{script} does not start with the package\'s Python:\n' + started.stderr[-2000:])
+    print('bake.py and playtest.py start with the package\'s Python')
+
+
 def version():
     """Returns the editor version from src/editor/core/version.h."""
     header = open(os.path.join(SOURCES, 'core', 'version.h')).read()
@@ -314,7 +379,7 @@ def main():
             open(target, 'ab').close()
         except PermissionError:
             sys.exit(f'{target} is running: close that editor first, or package elsewhere with --out')
-    for folder in ('tools', 'themes', 'fonts', 'external'):
+    for folder in ('tools', 'themes', 'fonts', 'external', 'python'):
         shutil.rmtree(os.path.join(dst, folder), ignore_errors=True)
     os.makedirs(dst, exist_ok=True)
     shutil.copy2(exe, os.path.join(dst, 'VostokEditor.exe'))
@@ -330,14 +395,15 @@ def main():
         out = os.path.join(dst, *rel.split('/'))
         os.makedirs(os.path.dirname(out), exist_ok=True)
         shutil.copyfile(source, out)
+    python_files = place_python(dst)
     licence = open(os.path.join(ROOT, 'external', 'imgui', 'LICENSE.txt')).read().strip()
     icon_names_licence = open(os.path.join(ROOT, 'external', 'IconFontCppHeaders', 'licence.txt')).read().strip()
     readme = README.format(version=editor_version, date=datetime.date.today().isoformat(), imgui_licence=licence,
-                           icon_names_licence=icon_names_licence)
+                           icon_names_licence=icon_names_licence, python_version=PYTHON_VERSION)
     open(os.path.join(dst, 'README.txt'), 'w', newline='\r\n').write(readme + '\n')
 
     # The package must be exactly this, and clean.
-    expected = {'VostokEditor.exe', 'README.txt'} | {'tools/' + tool for tool in TOOLS + DATA} | set(AS_IS)
+    expected = {'VostokEditor.exe', 'README.txt'} | {'tools/' + tool for tool in TOOLS + DATA} | set(AS_IS) | python_files
     found = {
         rel
         for rel in (
@@ -349,7 +415,7 @@ def main():
     }
     if found != expected:
         sys.exit(f'package content differs: extra {sorted(found - expected)}, missing {sorted(expected - found)}')
-    for rel in sorted(found):
+    for rel in sorted(found - python_files):  # Python's files are python.org's, checked by their SHA-256
         data = open(os.path.join(dst, *rel.split('/')), 'rb').read()
         hits = dev_paths(data)
         if hits:
@@ -368,17 +434,8 @@ def main():
     forbidden = FORBIDDEN_IMPORTS & imported_functions(exe_data)
     if forbidden:
         sys.exit(f'VostokEditor.exe imports process-tampering functions: {sorted(forbidden)}')
-    # The tools must import from the package alone.
-    modules = [rel[: -len('.py')].replace('/__init__', '').replace('/', '.') for rel in TOOLS]
-    check = (
-        'import importlib, sys; sys.path.insert(0, r"{0}"); '
-        'assert all(importlib.import_module(name).__file__.startswith(r"{0}") for name in {1!r}); '
-        'print("tools import from the package")'
-    ).format(os.path.join(dst, 'tools'), modules)
-    result = subprocess.run([sys.executable, '-I', '-B', '-c', check], capture_output=True, text=True, cwd=args.out)
-    if result.returncode:
-        sys.exit('package import check failed:\n' + result.stderr[-2000:])
-    print(result.stdout.strip())
+    # The tools must run from the package alone, on its own Python.
+    bundled_python_check(dst, args.out)
     zip_path = os.path.join(args.out, 'VostokEditor.zip')
     with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as archive:
         for rel in sorted(found):

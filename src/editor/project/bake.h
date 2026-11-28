@@ -7,12 +7,14 @@ enum class BakeFix {
     None,
     GameFolders,
     OpenProject,
-    ShowLog
+    ShowLog,
+    Preferences
 };
-// Why Bake (or Bake and play) cannot start, in plain words; an empty reason: it can.
+// Why Bake (or Bake and play) cannot start, in plain words; an empty reason: it can. play: asked for Bake and play.
 struct BakeRefusal {
     std::string reason;
     BakeFix fix = BakeFix::None;
+    bool play = false;
 };
 // What decides whether a bake can start; runningTool: the name of the tool that runs (empty: none).
 struct BakeFacts {
@@ -21,7 +23,6 @@ struct BakeFacts {
 };
 BakeFacts bake_facts(const Editor& editor);
 BakeRefusal bake_refusal(const BakeFacts& facts, bool play);
-bool python_found(const std::string& command);
 
 bool play_available(const Settings& settings);
 void request_bake(Editor& editor, UiState& ui, bool thenPlay = false);

@@ -69,7 +69,7 @@ static bool make_fake_game(BakeTest& test) {
     fs::create_directories(test.data, error);
     Settings& settings = test.editor.settings;
     std::string script = (settings.root / "tests" / "fixtures" / "make_fixtures.py").u8string();
-    std::string command = settings.python + " -I -B \"" + script + "\" --fake-game \"" + test.data.u8string() + "\"";
+    std::string command = python_command(settings) + " -I -B \"" + script + "\" --fake-game \"" + test.data.u8string() + "\"";
     if (run_and_wait(command, settings.root) != 0)
         return false;
     Workspace workspace{"bake test", (test.data / "Survarium" / "game").u8string()};
@@ -144,6 +144,34 @@ static std::string joined_stages(const Task& task) {
     return text;
 }
 
+// Which Python runs the tools: the setting alone when set, else the package's own, py -3, python; never WindowsApps.
+static void test_python_order(BakeTest& test) {
+    fs::path bundled = "editor/python/python.exe";
+    auto finds = [](std::set<std::string> programs) {
+        return [programs](const std::string& command) { return programs.count(command) > 0; };
+    };
+    std::set<std::string> everything{bundled.u8string(), "py -3", "python", "mine/python.exe"};
+    check(test, pick_python("", bundled, finds(everything)) == "\"" + bundled.u8string() + "\"",
+          "Python: the package's own python.exe comes first");
+    check(test, pick_python("", bundled, finds({"py -3", "python"})) == "py -3",
+          "Python: without it the py launcher (py -3)");
+    check(test, pick_python("", bundled, finds({"python"})) == "python", "Python: then python on PATH");
+    check(test, pick_python("", bundled, finds({})).empty(), "Python: none found gives none");
+    check(test, pick_python("py -3", bundled, finds(everything)) == "py -3", "Python: a set command wins");
+    check(test, pick_python("other/python.exe", bundled, finds(everything)).empty(),
+          "Python: a set command that is not found gives none (no silent fallback)");
+    check(test,
+          windows_apps_path("X:\\a\\Microsoft\\WindowsApps\\python.exe") &&
+              windows_apps_path("a/Microsoft/WindowsApps/py.exe") && !windows_apps_path("X:\\b\\python.exe"),
+          "Python: programs under WindowsApps are recognised");
+    wchar_t* localAppData = nullptr;
+    size_t length = 0;
+    _wdupenv_s(&localAppData, &length, L"LOCALAPPDATA");
+    fs::path stub = localAppData ? fs::path(localAppData) / "Microsoft" / "WindowsApps" / "python.exe" : fs::path();
+    free(localAppData);
+    check(test, !python_found(stub.u8string()), "Python: the Microsoft Store's python.exe never counts");
+}
+
 // A bake that cannot start opens the Bake window with the reason and the fix; nothing starts.
 static void test_refusal(BakeTest& test) {
     Editor& editor = test.editor;
@@ -156,7 +184,7 @@ static void test_refusal(BakeTest& test) {
     editor.settings.python = python;
     // Without a map open the first reason is the missing map.
     const char* expected = test.drawing ? "Python was not found" : "No map is open";
-    BakeFix fix = test.drawing ? BakeFix::GameFolders : BakeFix::OpenProject;
+    BakeFix fix = test.drawing ? BakeFix::Preferences : BakeFix::OpenProject;
     check(test, ui.showBake && ui.bakeRefusal.reason.find(expected) != std::string::npos && ui.bakeRefusal.fix == fix,
           "a refused bake opens the Bake window with its reason: " + ui.bakeRefusal.reason);
     check(test, !editor.jobs.running && editor.jobs.task == lastTask && !editor.playAfterBake,
@@ -354,7 +382,7 @@ static void picture_bake_window(BakeTest& test, const fs::path& out) {
     draw_ui_frames(editor, test.renderer, test.ui, kTestWidth, kTestHeight);
     write_ui_picture(test.renderer, out.wstring() + L".failure.bmp", kTestWidth, kTestHeight);
     clear_tasks(editor.tasks);
-    test.ui.bakeRefusal = bake_refusal(BakeFacts{true, true, true, true, false, "", "python"}, true);
+    test.ui.bakeRefusal = bake_refusal(BakeFacts{true, true, true, true, false, "", ""}, true);
     draw_ui_frames(editor, test.renderer, test.ui, kTestWidth, kTestHeight);
     write_ui_picture(test.renderer, out.wstring() + L".refusal.bmp", kTestWidth, kTestHeight);
     test.ui.bakeRefusal = {};
@@ -381,6 +409,7 @@ int cli_bake_test(Editor& editor, Renderer& renderer, UiState& ui, const CliArgs
     }
     bool made = make_fake_game(test);
     check(test, made, "fake game and overlay made (tests/fixtures/make_fixtures.py --fake-game)");
+    test_python_order(test);
     if (made) {
         test_refusal(test);
         test_bake(test);

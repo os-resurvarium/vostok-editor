@@ -20,7 +20,8 @@ struct Settings {
     fs::path game069, game047;
     std::vector<Workspace> workspaces;
     int wsOpen = -1;
-    std::string python = "python", lastWs, wsError;
+    // python: the Python command the user set; empty: found by itself (project/pipeline.h python_command).
+    std::string python, lastWs, wsError;
     bool autoOpenLast = false;
     // autosaveMinutes 0: off.
     int autosaveMinutes = 3, autosaveKeep = 5;

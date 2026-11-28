@@ -17,10 +17,51 @@ bool ws_is047(const Workspace& workspace) {
 static std::string in_quotes(const std::string& value) {
     return "\"" + value + "\"";
 }
+
+bool windows_apps_path(const fs::path& path) {
+    std::wstring text = fs::path(path).make_preferred().wstring();
+    for (auto& character : text)
+        character = towlower(character);
+    return text.find(L"\\microsoft\\windowsapps\\") != std::wstring::npos;
+}
+bool python_found(const std::string& command) {
+    std::error_code ec;
+    if (command.empty())
+        return false;
+    fs::path asFile = fs::u8path(command);
+    if (fs::is_regular_file(asFile, ec))
+        return !windows_apps_path(fs::absolute(asFile, ec));
+    std::string program =
+        command[0] == '"' ? command.substr(1, command.find('"', 1) - 1) : command.substr(0, command.find(' '));
+    wchar_t found[MAX_PATH];
+    return !program.empty() &&
+           SearchPathW(nullptr, fs::u8path(program).c_str(), L".exe", MAX_PATH, found, nullptr) > 0 &&
+           !windows_apps_path(found);
+}
+std::string pick_python(const std::string& setting, const fs::path& bundled,
+                        const std::function<bool(const std::string&)>& found) {
+    if (!setting.empty()) {
+        if (!found(setting))
+            return "";
+        std::error_code ec;
+        return fs::is_regular_file(fs::u8path(setting), ec) ? in_quotes(setting) : setting;  // a path, or "py -3"
+    }
+    for (const std::string& candidate : {bundled.u8string(), std::string("py -3"), std::string("python")})
+        if (!candidate.empty() && found(candidate))
+            return candidate == bundled.u8string() ? in_quotes(candidate) : candidate;
+    return "";
+}
+std::string python_command(const Settings& settings) {
+    return pick_python(settings.python, settings.exeDir / "python" / "python.exe", python_found);
+}
+
 static std::string tool_command_line(Settings& settings, const Workspace& workspace, const std::string& args,
                                      std::string& problem) {
-    std::string python = fs::exists(fs::u8path(settings.python)) ? in_quotes(settings.python)
-                                                                 : settings.python;  // a path, or a command: "py -3"
+    std::string python = python_command(settings);
+    if (python.empty()) {
+        problem = "Python was not found";
+        return "";
+    }
     std::string run = python + " -u -I -B ";
     std::string data = ws_data(settings, workspace).u8string();
     std::string overlay = (ws_data(settings, workspace) / "overlay").u8string();
@@ -183,9 +224,10 @@ bool run_cli(Settings& settings, Log& log, Jobs& jobs, Tasks& tasks, const std::
     logln(log, "  (" + commandLine + ")");
     ToolProcess tool;
     if (!start_tool(fs::u8path(commandLine).wstring(), settings.root, tool)) {
-        logln(log, "cannot start python (is it on PATH?)");
-        task_end(tasks, task, TaskState::Failed, "cannot start Python: " + settings.python, "",
-                 "Install Python 3.10 or newer, or set the Python command in File > Game folders");
+        logln(log, "cannot start Python");
+        task_end(tasks, task, TaskState::Failed, "cannot start Python: " + python_command(settings), "",
+                 "Unzip the whole package again (its python folder), or set the Python command in File > "
+                 "Preferences > Advanced");
         jobs.code = -1;
         jobs.done = true;
         jobs.running = false;

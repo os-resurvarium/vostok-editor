@@ -2,6 +2,7 @@
 #include "app/editor.h"
 #include "core/settings.h"
 #include "project/autosave.h"
+#include "project/pipeline.h"
 #include "ui/panel_titles.h"
 
 // The theme is applied again before the next frame: ImGui's style must not change inside a frame.
@@ -25,6 +26,46 @@ static void preferences_scale(Settings& settings, UiState& ui) {
         ImGui::EndCombo();
     }
     ImGui::TextDisabled("View > Reset layout sizes the panels for a new scale");
+}
+
+static void advanced_tools(Settings& settings, HWND window) {
+    ImGui::TextUnformatted("Tools folder");
+    float browseWidth = ImGui::CalcTextSize("Browse...").x + ImGui::GetStyle().FramePadding.x * 2;
+    ImGui::SetNextItemWidth(-browseWidth - ImGui::GetStyle().ItemSpacing.x);
+    bool changed = ImGui::InputTextWithHint("##toolsdir", "found by itself - or the folder that holds the tools folder",
+                                            &settings.toolsDir);
+    ImGui::SameLine();
+    if (ImGui::Button("Browse...##toolsdir") && pick_path(window, settings.toolsDir, true))
+        changed = true;
+    if (changed && !settings.toolsFromCli) {
+        apply_tools_dir(settings);
+        save_settings(settings);
+    }
+    if (tools_ok(settings.root))
+        ImGui::TextDisabled("helper tools in use: %s%s", settings.root.u8string().c_str(),
+                            !settings.toolsDir.empty() && settings.root != fs::u8path(settings.toolsDir)
+                                ? "   (the folder above has no tools: using the one found)"
+                                : "");
+    else
+        ImGui::TextColored(theme::vec(theme::ERROR_TEXT),
+                           "No helper tools found: choose the folder that holds the tools "
+                           "folder of the editor. Without it Bake does not work.");
+}
+
+// Paths most users never change: the Python that runs Bake, the tools folder, where the settings are.
+static void preferences_advanced(Settings& settings) {
+    if (!ImGui::CollapsingHeader("Advanced"))
+        return;
+    HWND window = (HWND)ImGui::GetMainViewport()->PlatformHandleRaw;
+    ImGui::SetNextItemWidth(theme::px(240));
+    if (ImGui::InputTextWithHint("Python command", "automatic", &settings.python) && !settings.headless)
+        save_settings(settings);
+    std::string python = python_command(settings);
+    ImGui::TextDisabled("Bake and Play run: %s", python.empty() ? "no Python found" : python.c_str());
+    ImGui::TextDisabled("empty: the editor's own Python, else py -3, else python");
+    ImGui::Spacing();
+    advanced_tools(settings, window);
+    ImGui::TextDisabled("settings: %s", settings.settingsFile.u8string().c_str());
 }
 
 // A change is saved to the settings file at once.
@@ -64,6 +105,7 @@ void ui_preferences(Editor& editor, UiState& ui) {
         theme::section_header("Keys");
         if (ImGui::Button("Keyboard shortcuts..."))
             show_window(ui.keys.shown, kKeysTitle);
+        preferences_advanced(settings);
     }
     ImGui::End();
 }

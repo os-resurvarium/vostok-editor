@@ -110,19 +110,6 @@ bool run_bake(Editor& editor, const std::string& map) {
                    });
 }
 
-// The command's program: the setting itself when it names a file, else its first word (or quoted part) looked up
-// as Windows looks up a program (the editor's folder, the system folders, PATH).
-bool python_found(const std::string& command) {
-    std::error_code ec;
-    if (command.empty())
-        return false;
-    if (fs::exists(fs::u8path(command), ec))
-        return true;
-    std::string program =
-        command[0] == '"' ? command.substr(1, command.find('"', 1) - 1) : command.substr(0, command.find(' '));
-    wchar_t found[MAX_PATH];
-    return !program.empty() && SearchPathW(nullptr, fs::u8path(program).c_str(), L".exe", MAX_PATH, found, nullptr) > 0;
-}
 BakeFacts bake_facts(const Editor& editor) {
     const Settings& settings = editor.settings;
     BakeFacts facts;
@@ -136,11 +123,11 @@ BakeFacts bake_facts(const Editor& editor) {
     facts.bakeTool = fs::exists(settings.root / "tools" / "bake.py", ec);
     facts.playTool = fs::exists(settings.root / "tools" / "playtest.py", ec);
     facts.python = settings.python;
-    facts.pythonFound = python_found(settings.python);
+    facts.pythonFound = !python_command(settings).empty();
     return facts;
 }
 // In the order a user fixes them: a game folder, a map, a free tool slot, the tools, Python.
-BakeRefusal bake_refusal(const BakeFacts& facts, bool play) {
+static BakeRefusal first_refusal(const BakeFacts& facts, bool play) {
     if (!facts.gameOpen)
         return {"No game folder is open. Open the game whose map you want to bake in Game folders.",
                 BakeFix::GameFolders};
@@ -150,18 +137,29 @@ BakeRefusal bake_refusal(const BakeFacts& facts, bool play) {
         return {"Another tool is still running (" + facts.runningTool + "). Bake can start when it has finished.",
                 BakeFix::ShowLog};
     if (!facts.bakeTool)
-        return {"The bake tool (tools\\bake.py) was not found next to the editor. In Game folders, name the folder "
-                "that holds the editor's tools folder.",
-                BakeFix::GameFolders};
+        return {"The bake tool (tools\\bake.py) was not found next to the editor. In Preferences > Advanced, name "
+                "the folder that holds the editor's tools folder.",
+                BakeFix::Preferences};
     if (play && !facts.playTool)
         return {"The play test tool (tools\\playtest.py) is missing from the tools folder. Bake alone (F7) still "
                 "works.",
-                BakeFix::GameFolders};
+                BakeFix::Preferences};
+    if (!facts.pythonFound && !facts.python.empty())
+        return {"Python was not found: the Python command set in Preferences > Advanced (\"" + facts.python +
+                    "\") does not name a program. Clear it to use the editor's own Python, or name Python 3.10 or "
+                    "newer.",
+                BakeFix::Preferences};
     if (!facts.pythonFound)
-        return {"Python was not found (the Python command is \"" + facts.python +
-                    "\"). Bake runs on Python 3.10 or newer: install it, or set the Python command in Game folders.",
-                BakeFix::GameFolders};
+        return {"Python was not found. The editor's own Python (the python folder next to VostokEditor.exe) is "
+                "missing: unzip the whole package again. Or install Python 3.10 or newer from python.org and set it "
+                "in Preferences > Advanced.",
+                BakeFix::Preferences};
     return {};
+}
+BakeRefusal bake_refusal(const BakeFacts& facts, bool play) {
+    BakeRefusal refusal = first_refusal(facts, play);
+    refusal.play = play;
+    return refusal;
 }
 // True when Bake (or Bake and play) cannot start: the Bake window then shows why, with a button to the fix.
 static bool refuse(UiState& ui, BakeRefusal refusal) {

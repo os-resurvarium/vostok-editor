@@ -86,6 +86,16 @@ static void refusal_section(Editor& editor, UiState& ui) {
     }
     if (fix == BakeFix::ShowLog && theme::primary_button("Show the log"))
         show_window(ui.showLog, kLogTitle);
+    if (fix == BakeFix::Preferences) {
+        if (theme::primary_button("Open Preferences"))
+            show_window(ui.showPreferences, kPreferencesTitle);
+        ImGui::SameLine();
+        if (ImGui::Button("Check again")) {
+            ui.bakeRefusal = bake_refusal(bake_facts(editor), ui.bakeRefusal.play);
+            if (ui.bakeRefusal.reason.empty())
+                editor.log.status = "Python found: Bake can start";
+        }
+    }
     if (fix != BakeFix::None)
         ImGui::SameLine();
     if (ImGui::Button("Dismiss##refusal"))
