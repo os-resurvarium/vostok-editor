@@ -45,20 +45,21 @@ std::string test_copy_problem(const std::string& game, const std::string& dir) {
     }
     return "";
 }
-bool write_test_copy_marker(const std::string& dir) {
+// Empty when written, else why not (the system's words).
+std::string write_test_copy_marker(const std::string& dir) {
     std::error_code ec;
     fs::path folder = fs::u8path(dir);
     fs::create_directories(folder, ec);
     FILE* file = _wfopen((folder / kTestCopyMarker).c_str(), L"wb");
     if (!file)
-        return false;
+        return narrow(_wcserror(errno));
     fputs("This folder is a test copy made by Vostok Editor (Bake). Its files are replaced on every bake.\r\n"
           "Do not run updaters or repair tools here: the resources archives may be links to the original "
           "game's files,\r\n"
           "and changing them here would change the original game too.\r\n",
           file);
     fclose(file);
-    return true;
+    return "";
 }
 
 bool play_available(const Settings& settings) {

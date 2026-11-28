@@ -58,8 +58,11 @@ static void setup_section(Editor& editor, Renderer& renderer, UiState& ui) {
     ImGui::Spacing();
     ImGui::BeginDisabled(!problem.empty() || (hasForeignFiles && !ui.bakeAgree) || editor.jobs.running);
     if (theme::primary_button("Create the test copy here and bake")) {
-        if (!write_test_copy_marker(ui.bakeDir))
-            editor.log.status = "cannot write into " + ui.bakeDir;
+        std::string writeProblem = write_test_copy_marker(ui.bakeDir);
+        if (!writeProblem.empty())
+            ui.bakeRefusal = {"Bake cannot write into the folder " + ui.bakeDir + " (" + writeProblem +
+                                  "). Choose a folder you can write to, for example a new one in your Documents.",
+                              BakeFix::None};
         else {
             workspace.install = ui.bakeDir;
             save_settings(editor.settings);
