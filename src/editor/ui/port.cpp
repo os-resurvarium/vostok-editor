@@ -12,16 +12,15 @@ void ui_port(Editor& editor, Renderer& renderer, UiState& ui) {
         auto& pickedSource = ui.pickedSource;
         auto& saveAs = ui.saveAs;
         ImGui::SetNextWindowSize({theme::px(560), theme::px(460)}, ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Port map from the 0.47 reference", &ui.showPort)) {
-            ImGui::TextWrapped("Maps the 0.47 reference has and this game lacks. Porting converts the project to "
-                               "0.69's schema, keeps 0.69's "
-                               "own light bake for every probe and fill light that still exists (same object), "
-                               "converts the other probes "
-                               "from 0.47's bake, translates the environment, and converts the models, materials and "
-                               "textures 0.69 lacks. "
-                               "The result goes into this game folder's edits; the log has the full report. Evening / "
-                               "rain versions of "
-                               "maps 0.69 has are in File > Open project.");
+        if (ImGui::Begin("Port map from 0.47", &ui.showPort)) {
+            ImGui::TextWrapped("Maps the 0.47 folder has and this game lacks. Porting converts the project to 0.69's "
+                               "schema, keeps 0.69's own light bake for every probe and fill light that still exists "
+                               "(same object), converts the other probes from 0.47's bake, and converts the models, "
+                               "materials and textures 0.69 lacks. The environment is the 0.69 map's own unless you "
+                               "choose 0.47's weather below. The result goes into this game folder's edits; the log "
+                               "has the full report. Evening / rain versions of maps 0.69 has are in File > Open "
+                               "project.");
+            ImGui::Checkbox("Use the 0.47 map's weather (sun position, fog, sun and fog colours)", &ui.portWeather047);
             // cli.py prints the maps as "source <name>" lines into the log.
             if (!editor.jobs.running && ImGui::Button(sources.empty() ? "List maps to port" : "Refresh")) {
                 sources.clear();
@@ -61,8 +60,9 @@ void ui_port(Editor& editor, Renderer& renderer, UiState& ui) {
             if (ImGui::Button("Port and open") && pickedSource >= 0 && !editor.jobs.running && strchr(saveAs, '/')) {
                 std::string source = sources[pickedSource], destination = saveAs;
                 ui.showLog = true;
-                run_cli(editor.settings, editor.log, editor.jobs, editor.tasks, "port " + source + " " + destination,
-                        "tool", "Port " + source, [destination, &editor, &renderer, &ui](int exitCode) {
+                std::string args = "port " + source + " " + destination + (ui.portWeather047 ? " --weather047" : "");
+                run_cli(editor.settings, editor.log, editor.jobs, editor.tasks, args, "tool", "Port " + source,
+                        [destination, &editor, &renderer, &ui](int exitCode) {
                             if (exitCode == 0) {
                                 scan_lists(editor);
                                 open_project(editor, renderer, destination);

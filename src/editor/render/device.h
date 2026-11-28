@@ -11,6 +11,8 @@ struct FrameCB {
     XMFLOAT4 sunDir, sunColor, fogColor, camPos, opts, skyTop, fogParams, apA, apB, apC, apD, apE, apF;
     XMFLOAT4X4 shadowVP2;
     XMFLOAT4 apG;
+    XMFLOAT4 probeGrid;
+    int probeGridSize[4];
 };
 
 // Register b1; must match cbuffer Object in kShader.
@@ -18,7 +20,7 @@ struct ObjectCB {
     XMFLOAT4X4 world;
     XMFLOAT4 sh[9];
     XMFLOAT4 tint, mat, albedoColor, mat2;
-    int pidx[8];
+    XMFLOAT4 lighting;
     XMFLOAT4 layerTile, layerTile2, layerColor[5];
     XMFLOAT4 surface;
 };
@@ -35,6 +37,8 @@ struct SceneDepth {
 ID3DBlob* compile_scene_shader(const char* extra, const char* entry, const char* target);
 SceneDepth create_scene_depth(const Renderer& renderer, UINT width, UINT height);
 void release_scene_depth(SceneDepth& depth);
-void create_targets(Renderer& renderer);
+// The back buffer's views and the scene depth at renderer.width x height; false (and none) on failure.
+bool create_targets(Renderer& renderer);
 void release_targets(Renderer& renderer);
-bool init_d3d(Renderer& renderer, HWND hwnd);
+// debugLog: the debug layer's log file (empty: off); without the Graphics Tools it falls back to a plain device.
+bool init_d3d(Renderer& renderer, HWND hwnd, const fs::path& debugLog = {});

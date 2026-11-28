@@ -1,5 +1,6 @@
 // The Direct3D 11 device, the window's targets, the scene shaders (HLSL text) and the shared render states.
 #include "render/device.h"
+#include "render/d3d_debug.h"
 #include "render/renderer.h"
 #include "render/scene.h"
 #include "render/textures.h"
@@ -28,6 +29,8 @@ cbuffer Frame : register(b0) {
     float4 apF;             // cloud_shadow_opacity, cloud_shadow_power, cloud rotation, on
     float4x4 shadowVP2;     // far shadow cascade
     float4 apG;             // sun hue (sun_tint divided by its largest component)
+    float4 probeGrid;       // the probe grid: xy its corner (world x, z), z cells per metre
+    int4 probeGridSize;     // x columns, y rows (0: no probes)
 };
 
 // Must match ObjectCB in the C++ code.
@@ -38,10 +41,10 @@ cbuffer Object : register(b1) {
     float4 mat;             // x: alpha test (< 0 off), y: vertex blend, z: normal map,
                             // w: 0 opaque, 1 blended, 2 multiply
     float4 albedoColor;
-    float4 mat2;            // x: translucency texture bound
-    int4 pidx[2];           // up to 8 probe indices, -1 ends the list
-    float4 layerTile;       // layered terrain: tile factors of layers 0-3
-    float4 layerTile2;      // layered terrain: x tile factor of layer 4, y of the mask, z on
+    float4 mat2;            // x: translucency texture bound, y: terrain base albedo bound
+    float4 lighting;        // x: the probes light it (game lighting)
+    float4 layerTile;       // layered terrain and terrain: tile factors of layers 0-3
+    float4 layerTile2;      // x tile factor of layer 4, y of the mask, z layered terrain on, w terrain on
     float4 layerColor[5];
     float4 surface;         // smoothness = x + y t_smoothness.g, metalness = z + w t_metalness.g (game lighting)
 };
@@ -64,6 +67,10 @@ Texture2D tSmoothness : register(t15);
 Texture2D tMetalness : register(t16);
 Texture2D tDfg : register(t17);                 // the game's specular lookup (textures/engine/dfg_1)
 TextureCubeArray tProbeCubes : register(t18);   // the probes' reflection cubes
+Texture2D tLayerNormal0 : register(t19);        // terrain: the layers' normal maps
+Texture2D tLayerNormal1 : register(t20);
+Texture2D tLayerNormal2 : register(t21);
+Texture2D tLayerNormal3 : register(t22);
 SamplerState sClamp : register(s2);
 SamplerState sWrap : register(s0);
 SamplerComparisonState sCmp : register(s1);
@@ -144,6 +151,8 @@ struct GProbe {
     float4 reflect;         // x parallax correction on, y light scale of the cube, z its last mip
 };
 StructuredBuffer<GProbe> gProbes : register(t8);
+StructuredBuffer<uint2> gProbeCells : register(t23);  // per probe grid cell: its first entry in gProbeList, count
+StructuredBuffer<uint> gProbeList : register(t24);    // probe indices
 
 // One probe's ambient light (the game's environment_probe.ps): its SH9 with the directional bands scaled by
 // directional_factor x (1 - translucency)^2; translucent surfaces add the back side's light (SH at -normal).
@@ -207,19 +216,20 @@ float3 probeReflection(GProbe probe, float3 worldPos, float3 local, float3 dir, 
     return root * root * probe.reflect.y;
 }
 
-// Light from the object's probes: each probe's ambient light and reflection (toward reflectDir) weighted by how deep
-// the point is inside it, the sums divided by max(sum of weights, 1). Weakly covered points get darker and a point
-// outside every probe is black, as in the game.
+// Light from every probe whose box reaches the point (the list of its probe grid cell): each probe's ambient light and
+// reflection (toward reflectDir) weighted by how deep the point is inside it, the sums divided by max(sum of weights,
+// 1). Weakly covered points get darker and a point outside every probe is black, as in the game.
 float3 probeLight(float3 worldPos, float3 normal, float translucency, float3 reflectDir, float roughness,
                   out float3 reflection) {
     float3 sum = 0;
     reflection = 0;
     float weightSum = 0;
-    [loop] for (int slot = 0; slot < 8; slot++) {
-        int probeId = pidx[slot >> 2][slot & 3];
-        if (probeId < 0)
-            break;
-        GProbe probe = gProbes[probeId];
+    int2 cell = (int2)floor((worldPos.xz - probeGrid.xy) * probeGrid.z);
+    uint2 entries = 0;
+    if (all(cell >= 0) && all(cell < probeGridSize.xy))
+        entries = gProbeCells[cell.y * probeGridSize.x + cell.x];
+    [loop] for (uint entry = entries.x; entry < entries.x + entries.y; entry++) {
+        GProbe probe = gProbes[gProbeList[entry]];
         float3 local = float3(dot(float4(worldPos, 1), probe.c0), dot(float4(worldPos, 1), probe.c1),
                               dot(float4(worldPos, 1), probe.c2));
         float weight = probeWeight(probe, local);
@@ -325,19 +335,6 @@ float aerial(float3 worldPos, float shadow, out float3 inScatter) {
     float3 pointToCamera = cam - worldPos;
     float dist = sqrt(max(dot(pointToCamera, pointToCamera), 1e-4));
     float3 toCameraDir = pointToCamera / dist;
-    if (apB.w >= 2) {
-        // 0.47 distance fog, as the bake's sun_lighting.hlsl does it for 0.47 looks (fog_density < 0).
-        float3 view = -toCameraDir;
-        float falloffScale = apA.z;
-        float vertical = saturate((1 - exp(-pointToCamera.y * -falloffScale)) / (view.y * falloffScale));
-        float reach = (1 - exp(-max(dist - apA.w, 0.001) / max(apC.x, 1))) * (apA.x * 1000);
-        float alpha = saturate(min(exp((cam.y - apA.y) * -falloffScale), 1) * reach);
-        if (abs(view.y) > 0.00001)
-            alpha *= vertical;
-        float3 toward = apG.rgb * ((apB.w - 2) * 2 * max(apB.r, max(apB.g, apB.b)));
-        inScatter = lerp(apB.rgb, toward, max(dot(view, sunDir.xyz), 0)) * (alpha * 2457.6);
-        return max(1 - alpha, 0.01);
-    }
     // In shadow the in-scatter fades in with distance (squared) up to fog_shadow_distance.
     float shadowFade = min(dist / max(apC.x, 0.01), 1);
     shadowFade = shadowFade * shadowFade * (1 - shadow) + shadow;
@@ -398,8 +395,48 @@ float3 aces(float3 color) {
     return saturate((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14));
 }
 
-// The surface colour: layered terrain, or the albedo texture with vertex blending and alpha test.
+// A normal map texel from tangent space to world: x and y in the texture's a and g channels, z rebuilt.
+float3 mappedNormal(float4 texel, PixelIn input, float3 normal) {
+    float2 normalXy = texel.ag * 2 - 1;
+    float3 tangentNormal = float3(normalXy, sqrt(saturate(1 - dot(normalXy, normalXy))));
+    // Green counts against the binormal, as in the game's g_stage_default.ps and g_stage_terrain*.ps.
+    return normalize(tangentNormal.x * normalize(input.tangent) - tangentNormal.y * normalize(input.binormal)
+                     + tangentNormal.z * normal);
+}
+
+// Terrain (g_stage_terrain.ps): the layers' weights are the mask's r g b a divided by their sum.
+float4 terrainWeights(float2 uv) {
+    float4 mask = tLayerMask.Sample(sWrap, uv);
+    return mask / max(dot(mask, 1), 1e-4);
+}
+
+// Terrain colour: the four layers by their weights, then the base albedo overlaid (darkens below 0.5, lightens above).
+float3 terrainAlbedo(float2 uv) {
+    float4 weights = terrainWeights(uv);
+    float3 layers = weights.x * tLayer0.Sample(sWrap, uv * layerTile.x).rgb
+                    + weights.y * tLayer1.Sample(sWrap, uv * layerTile.y).rgb
+                    + weights.z * tLayer2.Sample(sWrap, uv * layerTile.z).rgb
+                    + weights.w * tLayer3.Sample(sWrap, uv * layerTile.w).rgb;
+    if (mat2.y <= 0)
+        return layers;
+    float3 base = tLayer4.Sample(sWrap, uv * layerTile2.x).rgb;
+    return base < 0.5 ? 2 * base * layers : 1 - 2 * (1 - base) * (1 - layers);
+}
+
+// Terrain normal: each layer's mapped normal by its weight, renormalized.
+float3 terrainNormal(PixelIn input, float3 normal) {
+    float4 weights = terrainWeights(input.uv);
+    float3 blended = weights.x * mappedNormal(tLayerNormal0.Sample(sWrap, input.uv * layerTile.x), input, normal)
+                     + weights.y * mappedNormal(tLayerNormal1.Sample(sWrap, input.uv * layerTile.y), input, normal)
+                     + weights.z * mappedNormal(tLayerNormal2.Sample(sWrap, input.uv * layerTile.z), input, normal)
+                     + weights.w * mappedNormal(tLayerNormal3.Sample(sWrap, input.uv * layerTile.w), input, normal);
+    return normalize(blended);
+}
+
+// The surface colour: terrain, layered terrain, or the albedo texture with vertex blending and alpha test.
 float4 albedoOf(PixelIn input) {
+    if (layerTile2.w > 0)
+        return float4(terrainAlbedo(input.uv), 1);
     if (layerTile2.z > 0) {
         // Layered terrain (g_stage_terrain_layered.ps): layer 0 gets what the mask leaves of 1,
         // layers 1-4 the mask's r g b a.
@@ -477,7 +514,7 @@ float3 litColor(float3 albedo, float3 worldPos, float3 normal, float3 shadowNorm
         shadow *= cloudShadow(worldPos);
         float3 toCamera = normalize(camPos.xyz - worldPos);
         color = sunColor.rgb * gameSun(albedo, normal, toCamera, translucency, surface) * shadow * sunDir.w;
-        if (pidx[0].x >= 0)
+        if (lighting.x > 0)
             color += gameProbes(albedo, worldPos, normal, toCamera, translucency, surface);
         color *= camPos.w;
     } else
@@ -507,13 +544,9 @@ float4 ps_main(PixelIn input, bool front : SV_IsFrontFace) : SV_Target {
     float3 normal = normalize(input.normal);
     if (!front)
         normal = -normal;
-    if (opts.x > 0 && mat.z > 0) {
-        // Normal map: x and y in the texture's a and g channels, z rebuilt; then from tangent space to world.
-        float2 normalXy = tNormal.Sample(sWrap, input.uv).ag * 2 - 1;
-        float3 tangentNormal = float3(normalXy, sqrt(saturate(1 - dot(normalXy, normalXy))));
-        normal = normalize(tangentNormal.x * normalize(input.tangent)
-                           + tangentNormal.y * normalize(input.binormal) + tangentNormal.z * normal);
-    }
+    if (opts.x > 0 && mat.z > 0)
+        normal = layerTile2.w > 0 ? terrainNormal(input, normal)
+                                  : mappedNormal(tNormal.Sample(sWrap, input.uv), input, normal);
     float3 shadowNormal = normalize(front ? input.normal : -input.normal);
     if (opts.w > 1.5) {
         // Debug view: shadow, shadow-map depth bands and sun angle as red, green and blue.
@@ -608,16 +641,21 @@ static ID3D11ShaderResourceView* solid_texture(Renderer& renderer, uint32_t rgba
     return view;
 }
 
-void create_targets(Renderer& renderer) {
+bool create_targets(Renderer& renderer) {
     ID3D11Texture2D* backBuffer = nullptr;
-    renderer.swap->GetBuffer(0, IID_PPV_ARGS(&backBuffer));
-    renderer.dev->CreateRenderTargetView(backBuffer, nullptr, &renderer.rtv);
+    if (FAILED(renderer.swap->GetBuffer(0, IID_PPV_ARGS(&backBuffer))))
+        return false;
     D3D11_RENDER_TARGET_VIEW_DESC srgbDesc{};
     srgbDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
     srgbDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
-    renderer.dev->CreateRenderTargetView(backBuffer, &srgbDesc, &renderer.rtvSrgb);
+    bool made = SUCCEEDED(renderer.dev->CreateRenderTargetView(backBuffer, nullptr, &renderer.rtv)) &&
+                SUCCEEDED(renderer.dev->CreateRenderTargetView(backBuffer, &srgbDesc, &renderer.rtvSrgb));
     release(backBuffer);
     renderer.depth = create_scene_depth(renderer, renderer.width, renderer.height);
+    if (made && renderer.depth.dsv)
+        return true;
+    release_targets(renderer);
+    return false;
 }
 void release_targets(Renderer& renderer) {
     release(renderer.rtv);
@@ -791,7 +829,7 @@ static void create_shadow_maps(Renderer& renderer) {
     renderer.dev->CreateShaderResourceView(renderer.shadowTex2, &srvDesc, &renderer.shadowSrv2);
 }
 
-bool init_d3d(Renderer& renderer, HWND hwnd) {
+bool init_d3d(Renderer& renderer, HWND hwnd, const fs::path& debugLog) {
     DXGI_SWAP_CHAIN_DESC swapDesc{};
     swapDesc.BufferCount = 2;
     swapDesc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -800,16 +838,28 @@ bool init_d3d(Renderer& renderer, HWND hwnd) {
     swapDesc.SampleDesc.Count = 1;
     swapDesc.Windowed = TRUE;
     swapDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-    D3D_FEATURE_LEVEL featureLevel, want[] = {D3D_FEATURE_LEVEL_11_0};
-    if (FAILED(D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, want, 1, D3D11_SDK_VERSION,
-                                             &swapDesc, &renderer.swap, &renderer.dev, &featureLevel, &renderer.ctx)))
-        return false;
     RECT clientRect;
     GetClientRect(hwnd, &clientRect);
     renderer.width = std::max<UINT>(1, clientRect.right - clientRect.left);
     renderer.height = std::max<UINT>(1, clientRect.bottom - clientRect.top);
-    renderer.swap->ResizeBuffers(0, renderer.width, renderer.height, DXGI_FORMAT_UNKNOWN, 0);
-    create_targets(renderer);
+    swapDesc.BufferDesc.Width = renderer.width;
+    swapDesc.BufferDesc.Height = renderer.height;
+    D3D_FEATURE_LEVEL featureLevel, want[] = {D3D_FEATURE_LEVEL_11_0};
+    auto create = [&](UINT flags) {
+        return D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, want, 1,
+                                             D3D11_SDK_VERSION, &swapDesc, &renderer.swap, &renderer.dev,
+                                             &featureLevel, &renderer.ctx);
+    };
+    bool debugDevice = !debugLog.empty() && SUCCEEDED(create(D3D11_CREATE_DEVICE_DEBUG));
+    if (debugDevice)
+        d3d_debug_start(renderer.dev, debugLog);
+    else if (FAILED(create(0)))
+        return false;
+    // Without the Graphics Tools the debug device fails (DXGI_ERROR_SDK_COMPONENT_MISSING).
+    if (!debugLog.empty() && !debugDevice)
+        d3d_debug_unavailable(debugLog);
+    if (!create_targets(renderer))
+        return false;
     create_shaders(renderer);
     create_buffers_and_samplers(renderer);
     create_rasterizer_states(renderer);

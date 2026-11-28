@@ -130,7 +130,7 @@ class Port:
         # 0.47's probes by guid, day and weather.
         d47 = {probe.child('guid_path').text(): probe for probe in objects(self.day47, 'environment_probe')}
         w47 = {probe.child('guid_path').text(): probe for probe in objects(self.w47, 'environment_probe')}
-        used, ratios, flat, absolute = set(), [], [], []
+        ratios, flat = [], []
         probes69 = objects(root, 'environment_probe')
         # Matched probes: the 0.47 day probe at the same place, which must exist in the weather too.
         for probe in probes69:
@@ -146,7 +146,6 @@ class Port:
             day_cube69 = self.cube69(tex69)
             if not (day_cube47 and w_cube47 and day_cube69):
                 continue
-            used.add(guid)
             # Specular factor: 0.69 day (encoded units) / 0.47 day, times 0.47's weather / day specular multipliers.
             r_spec = lum(dds.mean_radiance(day_cube69, dds.radiance_069)) / max(
                 1e-9, lum(dds.mean_radiance(day_cube47, dds.radiance_047))
@@ -173,20 +172,12 @@ class Port:
                 / max(1e-9, math.sqrt(sum(channel * channel for channel in sh[0])))
             )
             flat.append(band1(sh_w) / max(1e-9, band1(sh_day69)))
-            ev = num(probe.child('capture_exposure_value')) or 13.0
-            absolute.append((r_spec * 2**ev, r_diff / self.comp(probe) * 2**ev))  # without the composition factor
-        # Added probes (only when the caller set self.add).
-        added = (
-            self.add_probes(root, probes69, w47, used, env_d, env_w, d47, absolute)
-            if getattr(self, 'add', False)
-            else 0
-        )
         if not ratios:
             self.log('  probes: no matched probes')
             return None
         rgb = [statistics.median(ratio[channel] for ratio in ratios) for channel in range(3)]
         self.log(
-            f'  probes: {len(ratios)} of {len(probes69)} from 0.47 {self.weather}, {added} added; median weather/day '
+            f'  probes: {len(ratios)} of {len(probes69)} from 0.47 {self.weather}; median weather/day '
             f'{[round(channel_ratio, 2) for channel_ratio in rgb]}, directional x{statistics.median(flat):.2f}'
         )
         return (
@@ -198,56 +189,6 @@ class Port:
                 if probe.child('texture').text().startswith(f'{self.level}/{self.weather}/')
             },
         )
-
-    def add_probes(self, root, probes69, w47, used, env_d, env_w, d47, absolute):
-        """Appends a new 0.69 probe for each 0.47 weather probe that was not matched; returns how many."""
-        if not absolute:
-            return 0
-        client_objects = root.get('client_objects')
-        med_spec = statistics.median(factors[0] for factors in absolute)
-        med_diff = statistics.median(factors[1] for factors in absolute)
-        added = 0
-        for guid, probe47 in w47.items():
-            if guid in used or not self.cube47(probe47):
-                continue
-            pos = vec(probe47.child('position'))
-            # Copy the nearest 0.69 probe, then take place, size and name from the 0.47 probe.
-            template = min(probes69, key=lambda probe: math.dist(vec(probe.child('position')), pos))
-            new = template.copy()
-            for key in (
-                'position',
-                'rotation',
-                'scale',
-                'name',
-                'guid_path',
-                'use_parallax_correction',
-                'probe_side_width',
-            ):
-                src, dst = probe47.child(key), new.child(key)
-                if src is not None and dst is not None and src.kind() == dst.kind():
-                    dst.value, dst.count = src.value, src.count
-            # Calibrate with the map's median absolute factors and this probe's weather / day multipliers.
-            ev = num(new.child('capture_exposure_value')) or 13.0
-            day_q = d47.get(guid)
-            m_spec = mults(probe47, env_w, 'specular') / (
-                mults(day_q, env_d, 'specular') if day_q is not None else mults(probe47, env_w, 'specular')
-            )
-            m_diff = mults(probe47, env_w, 'diffuse') / (
-                mults(day_q, env_d, 'diffuse') if day_q is not None else mults(probe47, env_w, 'diffuse')
-            )
-            cube = self.cube47(probe47)
-            new_tex = f'{self.level}/{self.weather}/047_{guid[-37:-1]}'
-            self.write_cube(new_tex, cube, med_spec / 2**ev * m_spec, template.child('texture').text())
-            new.child('texture').set_text(new_tex)
-            sh = sh_of(cube, dds.radiance_047)
-            for coefficient in range(9):
-                set_vec(
-                    new.child(f'sh_coefficient_{coefficient}'),
-                    [channel * med_diff / 2**ev * m_diff * self.comp(new) for channel in sh[coefficient]],
-                )
-            client_objects.value.append(new)
-            added += 1
-        return added
 
     def write_cube(self, tex, cube47, scale, options_from):
         """Converts a 0.47 cube to 0.69's encoding and stores it with its .options file (once per name)."""

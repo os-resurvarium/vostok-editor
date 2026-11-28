@@ -4,19 +4,23 @@ Unofficial, non-commercial fan project: not affiliated with, endorsed by or conn
 Vostok Games) in any way. "Survarium" is their trademark.
 
 A 3D map editor for **Survarium** 0.47b2 and 0.69d. It reads the game's own archives (it never writes into the game
-folder), shows a map with its models, terrain, lighting and effects, and lets you edit it. **Bake** writes your edits
-into a separate, playable test copy of the game; **Bake and play** starts that copy against a small local server.
-You need your own copy of the game; no game file is part of this repository.
+folder), shows a map with its models, terrain, lighting and effects, and lets you edit it. **Bake** writes exactly
+what you edited into a separate, playable test copy of the game; **Bake and play** starts that copy against a small
+local server. You need your own copy of the game; no game file is part of this repository.
 
 ## Features
 **Works with the real game**
 - Reads the original archives directly (no unpacking), and never writes into your game folder.
-- Survarium 0.47b2 and 0.69d; port maps that only the 0.47 reference has over to 0.69 (Tools > Port map).
-- Bake builds your edits into a separate, playable test copy; a cancelled or failed bake leaves the earlier copy as it
-  was. Bake and play (F8) starts the copy against a small local server, straight into your map.
+- Survarium 0.47b2 and 0.69d: open either game and edit its maps.
+- Bake builds your edits, and nothing else, into a separate, playable test copy; a cancelled or failed bake leaves the
+  earlier copy as it was. Bake and play (F8) starts the copy against a small local server, straight into your map.
+  When Bake or Play cannot start, the Bake window says why and has a button to the fix.
+- Optional 0.47 tools for 0.69, the only features that read a 0.47b2 folder: port maps that only 0.47 has (Tools >
+  Port map), evening / rain versions of 0.69 day maps, and meshes from a map's 0.47 version.
 
 **Viewport and editing**
-- Game-like lighting in the 3D view: the map's own environment, atmosphere and fog.
+- Game-like lighting in the 3D view: the map's own environment, atmosphere and fog. The Game view runs the game's
+  own tone mapping and colour grading with the map's settings.
 - Fly camera with camera bookmarks; move, rotate and scale gizmos with a centre or origin pivot; drop to ground,
   duplicate, copy and paste; a measure tool.
 - Undo and redo with a history list to jump to a step (the last 40 steps, 20 of them with ground edits).
@@ -59,7 +63,8 @@ You need your own copy of the game; no game file is part of this repository.
 - Visual Studio 2022 or newer with the C++ desktop tools and "C++ CMake tools for Windows" (`build.bat` finds them
   with vswhere).
 - Python 3.10 or newer (standard library only) for the bake, play test and checks.
-- Survarium 0.69d (found through Steam) and, for the 0.47 features, a Survarium 0.47b2 game folder.
+- Survarium 0.69d (found through Steam) or a Survarium 0.47b2 game folder. Opening, editing, baking and playing need
+  nothing else; only the optional 0.47 tools for 0.69 read a second, 0.47b2 folder.
 
 ## Build
 ```
@@ -87,9 +92,9 @@ src\editor\   the editor: app\ (window, frame loop, tasks), browser\ (asset brow
               render\ (Direct3D 11 renderer), project\ (the open map, edits, prefabs, bake), tools\ (viewport
               tools, sculpt, paint, imports), ui\ (panels and windows, theme)
 src\live\     vostok_live.dll, the live link that edits the environment of a running test copy (developer builds only)
-tools\        Python tools the editor runs: bake.py and mapbuild\ (the map build pipeline), build.py (0.69 bake with
-              the 0.47 look), cli.py (weather variants, port map), playtest.py (local play-test server), archive
-              readers and writers; shaders\ (the game's shaders, rebuilt by build.py); data\ (starter prefab catalogs)
+tools\        Python tools the editor runs: bake.py and mapbuild\ (the map build pipeline), cli.py (the optional
+              0.47 tools: port map, weather variants), playtest.py (local play-test server), archive readers and
+              writers; shaders\ (the game's tone mapping pass, for the Game view); data\ (starter prefab catalogs)
               prefabs.py regenerates the starter prefab catalogs from the shipped maps
 exporters\   Unity and Unreal scripts that export a map for the Import asset window (see docs\formats.md)
 scripts\      check.py (tests and regression check), package.py (release package), gen_layout.py
@@ -118,7 +123,8 @@ docs\         formats.md: the files and protocols the editor and its tools write
   textures, skyboxes, clouds, sounds, terrain and whole scenes.
 - **Bake and play**: F7 bakes, F8 bakes and plays, Shift+F7 cancels the bake, Shift+F8 stops the play test; the
   toolbar's right-end button shows the progress. Bake never writes into the game folder, only into the test copy
-  folder you choose (use a new, empty folder).
+  folder you choose (use a new, empty folder). When Bake or Play cannot start (no map open, Python or the tools not
+  found, no test copy folder yet), the Bake window opens with the reason and a button that leads to the fix.
 - **Other keys**: Ctrl+N / Ctrl+O / Ctrl+S new, open, save; Ctrl+K command palette; F frame the selection; M measure;
   G foliage; Ctrl+1..9 store and 1..9 recall camera bookmarks. Help > Keyboard shortcuts rebinds any key.
 - **Look**: `themes\rough_dark.ini` next to the exe; copy lines into `theme.ini` next to `VostokEditor.ini` to change

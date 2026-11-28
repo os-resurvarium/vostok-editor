@@ -9,6 +9,7 @@
 #include "project/field_defaults.h"
 #include "project/project.h"
 #include "project/value_clipboard.h"
+#include "render/gameview.h"
 #include "render/renderer.h"
 #include "tools/edit_tools.h"
 #include "tools/measure.h"
@@ -298,6 +299,32 @@ static void draw_pictures(WorkflowTest& test, const fs::path& out) {
     write_ui_picture(test.renderer, out.wstring() + L".keys.bmp", kTestWidth, kTestHeight);
     ui.keys.shown = false;
 }
+// The Game view's picture lives through the frame whose draw list holds it: in the frame loop's order, a new size makes
+// it before the UI draws, and that frame's gv_render keeps it (it once released it under ImGui: a driver crash).
+static void test_game_view_resize(WorkflowTest& test) {
+    Renderer& renderer = test.renderer;
+    renderer.gameView.shown = true;
+    gv_render(test.editor, renderer, test.ui, 0.1f, true);
+    renderer.gameView.wantWidth = renderer.gameView.width + 64;
+    gv_resize(renderer);
+    draw_ui_frames(test.editor, renderer, test.ui, kTestWidth, kTestHeight);  // a new window shows from its second
+    ID3D11ShaderResourceView* shown = renderer.gameView.outSrv;
+    bool listed = false;
+    ImDrawData* drawData = ImGui::GetDrawData();
+    for (int listIndex = 0; listIndex < drawData->CmdListsCount; listIndex++)
+        for (const ImDrawCmd& command : drawData->CmdLists[listIndex]->CmdBuffer)
+            listed |= shown && command.GetTexID() == (ImTextureID)shown;
+    if (shown)
+        shown->AddRef();
+    gv_render(test.editor, renderer, test.ui, 0.1f, true);
+    // Our own reference is the last one when gv_render released the picture.
+    bool kept = shown && shown->Release() > 0 && renderer.gameView.outSrv == shown;
+    renderer.gameView.shown = false;
+    renderer.gameView.wantWidth = 0;
+    check(test, listed && kept && renderer.gameView.ok,
+          "game view resized to " + std::to_string(renderer.gameView.width) +
+              ": the frame's draw list shows the new picture and the frame's render keeps it");
+}
 static void build_index(Editor& editor) {
     while (!index_step(editor.assets, editor.vfs, deadline_in(1000))) {
     }
@@ -323,6 +350,7 @@ int cli_workflow_test(Editor& editor, Renderer& renderer, UiState& ui, const Cli
         test_align(test);
         test_measure(test);
         draw_pictures(test, args.out);
+        test_game_view_resize(test);
     }
     test.report += test.ok ? "OK\n" : "FAIL\n";
     if (FILE* file = _wfopen(args.out.c_str(), L"wb")) {

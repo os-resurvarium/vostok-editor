@@ -108,6 +108,7 @@ Builds a separate, playable copy of your game with your edits; your game itself 
 It needs Python 3.10 or newer (set the command in the Game folders window if "python" is not it)
 and a test copy folder (Settings of the game folder). The tools folder next to the exe holds the
 bake tool; keep the two together, or name the folder that holds it in the Game folders window.
+When Bake cannot start, the Bake window says why and has a button to the fix.
 The first bake asks for the test copy folder and shows the warnings below; read them.
 The copy's survarium.exe is changed in one place so that it accepts the added archive. Run the
 copy only against a local or private server. The log shows the collision checksum a server has

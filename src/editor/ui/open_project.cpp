@@ -60,7 +60,7 @@ void ui_open_project(Editor& editor, Renderer& renderer, UiState& ui) {
             if (tools_full(editor.settings))
                 theme::section_header("Evening / rain variants (0.69 day map + 0.47 weather)");
             if (tools_full(editor.settings) && !haveRef)
-                ImGui::TextDisabled("needs a 0.47 reference folder (File > Game folders)");
+                ImGui::TextDisabled("needs a 0.47 folder (optional, File > Game folders)");
             // cli.py prints the variants as "variant <name>" lines into the log.
             if (haveRef && editor.variants.empty() && !editor.jobs.running && ImGui::Button("List missing variants")) {
                 editor.variants.clear();

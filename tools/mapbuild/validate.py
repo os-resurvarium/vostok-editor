@@ -36,8 +36,8 @@ def teams_too_close(spawns):
 
 
 def has_files(build):
-    """An empty overlay has nothing to bake (unless the build changes game files of its own)."""
-    if not build.files and not build.base:
+    """An empty overlay has nothing to bake."""
+    if not build.files:
         yield Finding(ERROR, "nothing to bake (Save a map in the editor first)", build.source, "Save a map first")
 
 

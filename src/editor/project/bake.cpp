@@ -6,17 +6,6 @@
 #include "project/project.h"
 #include "ui/ui.h"
 
-static std::string bake_blocker(const Settings& settings) {
-    if (settings.wsOpen < 0)
-        return "no game folder open";
-    const Workspace& workspace = settings.workspaces[settings.wsOpen];
-    if (ws_is047(workspace) || !tools_full(settings))
-        return "";
-    if (workspace.reference.empty())
-        return "Bake applies 0.47's colour grading: set a 0.47 reference folder in File > Game folders";
-    return "";
-}
-
 // A folder with this marker is a test copy the user agreed to let Bake overwrite.
 const char* const kTestCopyMarker = "VOSTOK_TEST_COPY.txt";
 bool test_copy_marked(const std::string& dir) {
@@ -101,42 +90,108 @@ void run_play_test(Editor& editor, const std::string& map, const std::string& ex
     if (editor.jobs.running)
         editor.log.status = "play test starting: close the game or press Stop to end it";
 }
-static std::string bake_ended_status(Editor& editor, int exitCode) {
+static std::string bake_ended_status(int exitCode) {
     if (exitCode == kExitCancelled)
         return "bake cancelled: the test copy is as it was";
     if (exitCode != 0)
         return "bake failed: the Bake / Play button has details";
-    const Workspace& workspace = editor.settings.workspaces[editor.settings.wsOpen];
-    if (ws_is047(workspace) || !tools_full(editor.settings))
-        return "bake done: Play starts the test copy";
-    return "bake done: Play starts the test copy (or " + workspace.install + "\\play_047look.bat)";
+    return "bake done: Play starts the test copy";
 }
-void run_bake(Editor& editor, const std::string& map, const std::string& extra) {
-    const Workspace& workspace = editor.settings.workspaces[editor.settings.wsOpen];
-    std::string args = "bake " + map + " -- --quick --stdin-control " + workspace.bakeArgs + extra;
-    run_cli(editor.settings, editor.log, editor.jobs, editor.tasks, args, "bake", "Bake " + map,
-            [&editor, map](int exitCode) {
-                editor.log.status = bake_ended_status(editor, exitCode);
-                bool play = exitCode == 0 && editor.playAfterBake;
-                editor.playAfterBake = false;
-                if (play)
-                    run_play_test(editor, map);
-            });
+bool run_bake(Editor& editor, const std::string& map) {
+    return run_cli(editor.settings, editor.log, editor.jobs, editor.tasks, "bake " + map, "bake", "Bake " + map,
+                   [&editor, map](int exitCode) {
+                       editor.log.status = bake_ended_status(exitCode);
+                       bool play = exitCode == 0 && editor.playAfterBake;
+                       editor.playAfterBake = false;
+                       if (play)
+                           run_play_test(editor, map);
+                   });
 }
-void start_bake(Editor& editor) {
-    if (save_project(editor))
-        run_bake(editor, editor.project.name);
+
+// The command's program: the setting itself when it names a file, else its first word (or quoted part) looked up
+// as Windows looks up a program (the editor's folder, the system folders, PATH).
+bool python_found(const std::string& command) {
+    std::error_code ec;
+    if (command.empty())
+        return false;
+    if (fs::exists(fs::u8path(command), ec))
+        return true;
+    std::string program =
+        command[0] == '"' ? command.substr(1, command.find('"', 1) - 1) : command.substr(0, command.find(' '));
+    wchar_t found[MAX_PATH];
+    return !program.empty() && SearchPathW(nullptr, fs::u8path(program).c_str(), L".exe", MAX_PATH, found, nullptr) > 0;
 }
-void request_bake(Editor& editor, UiState& ui, bool thenPlay) {
-    editor.playAfterBake = thenPlay;
-    std::string blocker = bake_blocker(editor.settings);
-    if (!blocker.empty()) {
-        editor.log.status = blocker;
+BakeFacts bake_facts(const Editor& editor) {
+    const Settings& settings = editor.settings;
+    BakeFacts facts;
+    facts.gameOpen = settings.wsOpen >= 0;
+    facts.mapOpen = editor.project.loaded;
+    if (editor.jobs.running) {
+        std::optional<Task> running = task_find(editor.tasks, editor.jobs.task);
+        facts.runningTool = running ? running->name : "a tool";
+    }
+    std::error_code ec;
+    facts.bakeTool = fs::exists(settings.root / "tools" / "bake.py", ec);
+    facts.playTool = fs::exists(settings.root / "tools" / "playtest.py", ec);
+    facts.python = settings.python;
+    facts.pythonFound = python_found(settings.python);
+    return facts;
+}
+// In the order a user fixes them: a game folder, a map, a free tool slot, the tools, Python.
+BakeRefusal bake_refusal(const BakeFacts& facts, bool play) {
+    if (!facts.gameOpen)
+        return {"No game folder is open. Open the game whose map you want to bake in Game folders.",
+                BakeFix::GameFolders};
+    if (!facts.mapOpen)
+        return {"No map is open. Bake builds the saved edits of the open map: open one first.", BakeFix::OpenProject};
+    if (!facts.runningTool.empty())
+        return {"Another tool is still running (" + facts.runningTool + "). Bake can start when it has finished.",
+                BakeFix::ShowLog};
+    if (!facts.bakeTool)
+        return {"The bake tool (tools\\bake.py) was not found next to the editor. In Game folders, name the folder "
+                "that holds the editor's tools folder.",
+                BakeFix::GameFolders};
+    if (play && !facts.playTool)
+        return {"The play test tool (tools\\playtest.py) is missing from the tools folder. Bake alone (F7) still "
+                "works.",
+                BakeFix::GameFolders};
+    if (!facts.pythonFound)
+        return {"Python was not found (the Python command is \"" + facts.python +
+                    "\"). Bake runs on Python 3.10 or newer: install it, or set the Python command in Game folders.",
+                BakeFix::GameFolders};
+    return {};
+}
+// True when Bake (or Bake and play) cannot start: the Bake window then shows why, with a button to the fix.
+static bool refuse(UiState& ui, BakeRefusal refusal) {
+    ui.bakeRefusal = std::move(refusal);
+    if (ui.bakeRefusal.reason.empty())
+        return false;
+    ui.showBake = true;
+    ui.bakeSetup = false;
+    return true;
+}
+
+void start_bake(Editor& editor, UiState& ui) {
+    if (!save_project(editor)) {
+        editor.playAfterBake = false;
+        refuse(ui, {"The map could not be saved, so Bake has nothing new to build: " + editor.log.status,
+                    BakeFix::ShowLog});
         return;
     }
+    // A tool that did not start leaves a failed task (or a status line): the Bake window shows it.
+    if (!run_bake(editor, editor.project.name)) {
+        ui.showBake = true;
+        ui.bakeSetup = false;
+    }
+}
+void request_bake(Editor& editor, UiState& ui, bool thenPlay) {
+    editor.playAfterBake = false;
+    if (refuse(ui, bake_refusal(bake_facts(editor), thenPlay)))
+        return;
+    editor.playAfterBake = thenPlay;
     const Workspace& workspace = editor.settings.workspaces[editor.settings.wsOpen];
     if (test_copy_marked(workspace.install) && test_copy_problem(workspace.game, workspace.install).empty()) {
-        start_bake(editor);
+        start_bake(editor, ui);
         return;
     }
     ui.bakeDir = workspace.install;
@@ -149,10 +204,8 @@ void request_bake(Editor& editor, UiState& ui, bool thenPlay) {
     }
 }
 void request_play(Editor& editor, UiState& ui) {
-    if (!play_available(editor.settings)) {
-        editor.log.status = "the local play test needs playtest.py in the tools folder";
+    if (refuse(ui, bake_refusal(bake_facts(editor), true)))
         return;
-    }
     if (!editor.settings.playIntroSeen) {
         ui.showPlayIntro = true;
         return;

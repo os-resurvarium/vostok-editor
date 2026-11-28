@@ -62,13 +62,13 @@ std::string material_stage_word(const bc::Node& root) {
     return first_stage(root, stageIndex) ? kStageWords[stageIndex] : "not drawn";
 }
 
-// The albedo (colour) texture a material draws with: its first stage's t_albedo (0.47: texture_diffuse; layered
-// terrain: its first layer's); empty when it has none.
+// The albedo (colour) texture a material draws with: its first stage's t_albedo (0.47: texture_diffuse; terrain and
+// layered terrain: its first layer's); empty when it has none.
 std::string material_albedo(const bc::Node& root) {
     int stageIndex = 0;
     const bc::Node* stageNode = first_stage(root, stageIndex);
     const bc::Node* effect = stageNode ? stageNode->child("effect") : nullptr;
-    for (const char* name : {"t_albedo", "texture_diffuse", "layer_0_texture_albedo"})
+    for (const char* name : {"t_albedo", "texture_diffuse", "texture_diffuse_0", "layer_0_texture_albedo"})
         if (std::string albedo = pstr(effect, name); !albedo.empty())
             return albedo;
     return "";
@@ -91,6 +91,28 @@ static void read_surface(Vfs& vfs, Renderer& renderer, const bc::Node* effect, M
         out.surface.w = 1;
     } else
         out.surface.z = pnum(effect, "metalness", 0);
+}
+
+// A g_stage_terrain material as the game's g_stage_terrain_effect reads it: the mask (texture_mask), four layers
+// (texture_diffuse_N tiled constant_tile_N times, texture_normal_N when use_t_normal) and with use_tdetail the base
+// albedo (texture_detail_0, tiled constant_detail_tile_0 times). Its shader leaves smoothness and metalness at 0.
+static void read_terrain(Vfs& vfs, Renderer& renderer, const bc::Node* effect, Material& out) {
+    out.terrain = true;
+    out.mask = texture(vfs, renderer, pstr(effect, "texture_mask"), false);
+    bool normals = pnum(effect, "use_t_normal", 0) > 0;
+    for (int layerIndex = 0; layerIndex < 4; layerIndex++) {
+        std::string number = std::to_string(layerIndex);
+        out.layer[layerIndex] = texture(vfs, renderer, pstr(effect, ("texture_diffuse_" + number).c_str()), true);
+        out.layerTile[layerIndex] = pnum(effect, ("constant_tile_" + number).c_str(), 1);
+        if (normals)
+            out.layerNormal[layerIndex] =
+                texture(vfs, renderer, pstr(effect, ("texture_normal_" + number).c_str()), false);
+    }
+    if (pnum(effect, "use_tdetail", 0) > 0) {
+        out.layer[4] = texture(vfs, renderer, pstr(effect, "texture_detail_0"), true);
+        out.layerTile[4] = pnum(effect, "constant_detail_tile_0", 1);
+    }
+    out.surface = {0, 0, 0, 0};
 }
 
 // Cached; read from material_instances/<name>.material.
@@ -146,13 +168,16 @@ Material* material(Vfs& vfs, Renderer& renderer, const std::string& name) {
                                                                color->floats()[2], 1};
                 }
             }
+            const bc::Node* effectId = effect ? effect->child("effect_id") : nullptr;
+            if (effectId && effectId->text() == "g_stage_terrain")
+                read_terrain(vfs, renderer, effect, *newMaterial);
             if (pnum(effect, "use_t_normal", 0) > 0)
                 newMaterial->normal = texture(vfs, renderer, pstr(effect, "t_normal"), false);
             if (!newMaterial->normal && pnum(effect, "use_nmap", 0) > 0)
                 newMaterial->normal = texture(vfs, renderer, pstr(effect, "texture_normal"), false);
             if (pnum(effect, "use_alpha_test", 0) > 0)
                 newMaterial->alphaRef = pnum(effect, "alpha_ref", 0.5f);
-            if (stage == "g_stage")
+            if (stage == "g_stage" && !newMaterial->terrain)
                 read_surface(vfs, renderer, effect, *newMaterial);
             if (pnum(effect, "use_t_translucency", 0) > 0)
                 newMaterial->trans = texture(vfs, renderer, pstr(effect, "t_translucency"), false);

@@ -294,10 +294,6 @@ class Validate(unittest.TestCase):
         damaged = MapBuild(source='overlay', tag='069', files={PROJECT: b'not a config'})
         self.assertEqual([finding.path for finding in validate.errors(validate.validate(damaged))], [PROJECT])
 
-    def test_a_build_with_only_base_files_has_something_to_bake(self):
-        look = MapBuild(source='', tag='069', base={PROJECT: b'not a config', 'shaders/a': b'1'})
-        self.assertEqual(validate.validate(look), [])
-
 
 class Checksums(unittest.TestCase):
     def test_the_value_of_checksum_py(self):
@@ -333,11 +329,6 @@ class Write(unittest.TestCase):
         random.Random(1).shuffle(shuffled)
         self.assertEqual(self.archive_bytes('a.db', files), self.archive_bytes('b.db', dict(shuffled)))
         self.assertEqual(write.read_back(os.path.join(self.folder, 'a.db')), files)
-
-    def test_the_build_overrides_its_base(self):
-        build = MapBuild(source='', tag='069', files={'a': b'overlay'}, base={'a': b'look', 'b': b'look'})
-        self.assertEqual(build.archive_files(), {'a': b'overlay', 'b': b'look'})
-        self.assertEqual([project for project, _ in build.projects()], [])
 
     def test_archives_numbered_from_the_first_number(self):
         with mock.patch.object(write, 'ARCHIVE_PART_BYTES', 4):

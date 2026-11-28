@@ -95,7 +95,7 @@ static void menu_tools(CommandContext& context) {
     if (tools_full(settings)) {
         menu_items(context, {"tools.port", "tools.verify"});
         if (settings.wsOpen < 0 || settings.workspaces[settings.wsOpen].reference.empty())
-            ImGui::TextDisabled("set a 0.47 reference in File > Game folders");
+            ImGui::TextDisabled("Port map needs a 0.47 folder (optional, File > Game folders)");
         ImGui::Separator();
     }
     menu_items(context, {"tools.check_lighting", "view.game_view", "view.anomalies", "view.sounds", "view.ground"});

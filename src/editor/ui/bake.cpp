@@ -2,6 +2,7 @@
 #include "app/editor.h"
 #include "core/settings.h"
 #include "project/bake.h"
+#include "project/lists.h"
 #include "project/pipeline.h"
 #include "render/renderer.h"
 #include "ui/task_widgets.h"
@@ -63,10 +64,30 @@ static void setup_section(Editor& editor, Renderer& renderer, UiState& ui) {
             workspace.install = ui.bakeDir;
             save_settings(editor.settings);
             ui.bakeSetup = false;
-            start_bake(editor);
+            start_bake(editor, ui);
         }
     }
     ImGui::EndDisabled();
+}
+// Why the last Bake or Play could not start, with a button to the place of the fix.
+static void refusal_section(Editor& editor, UiState& ui) {
+    ImGui::PushStyleColor(ImGuiCol_Text, theme::vec(theme::ERROR_TEXT));
+    ImGui::TextWrapped("%s  Cannot start. %s", ICON_LC_CIRCLE_X, ui.bakeRefusal.reason.c_str());
+    ImGui::PopStyleColor();
+    BakeFix fix = ui.bakeRefusal.fix;
+    if (fix == BakeFix::GameFolders && theme::primary_button("Open Game folders"))
+        ui.showWorkspaces = true;
+    if (fix == BakeFix::OpenProject && theme::primary_button("Open project...")) {
+        ui.showOpen = true;
+        scan_lists(editor);
+    }
+    if (fix == BakeFix::ShowLog && theme::primary_button("Show the log"))
+        ui.showLog = true;
+    if (fix != BakeFix::None)
+        ImGui::SameLine();
+    if (ImGui::Button("Dismiss##refusal"))
+        ui.bakeRefusal = {};
+    ImGui::Spacing();
 }
 static void bake_section(Editor& editor, UiState& ui, const Task& task) {
     theme::section_header(task.name.c_str());
@@ -127,19 +148,8 @@ static void header_section(Editor& editor, UiState& ui) {
     ImGui::EndDisabled();
 }
 
-// The setup until the test copy is marked (or when the folder is changed), else the last bake and play test.
-void ui_bake(Editor& editor, Renderer& renderer, UiState& ui, float displayWidth, float top) {
-    if (!ui.showBake || editor.settings.wsOpen < 0)
-        return;
+static void progress_sections(Editor& editor, Renderer& renderer, UiState& ui) {
     const Workspace& workspace = editor.settings.workspaces[editor.settings.wsOpen];
-    float width = theme::px(kBakeWidth), textWidth = theme::px(kBakeWidth - kTextInset);
-    ImGui::SetNextWindowPos({displayWidth / 2 - width / 2, top + theme::px(kBakeTop)}, ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize({width, 0}, ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin(kBakeTitle, &ui.showBake, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDocking)) {
-        ImGui::End();
-        return;
-    }
-    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + textWidth);
     header_section(editor, ui);
     if (ui.bakeSetup || !test_copy_marked(workspace.install))
         setup_section(editor, renderer, ui);
@@ -150,9 +160,31 @@ void ui_bake(Editor& editor, Renderer& renderer, UiState& ui, float displayWidth
         play_section(editor, *play);
     if (!bake && !play && !ui.bakeSetup && test_copy_marked(workspace.install))
         ImGui::TextDisabled("No bake yet in this session.");
+}
+
+// A refusal first; then the setup until the test copy is marked (or when the folder is changed), else the last
+// bake and play test.
+void ui_bake(Editor& editor, Renderer& renderer, UiState& ui, float displayWidth, float top) {
+    bool refused = !ui.bakeRefusal.reason.empty();
+    if (!ui.showBake || (editor.settings.wsOpen < 0 && !refused))
+        return;
+    float width = theme::px(kBakeWidth), textWidth = theme::px(kBakeWidth - kTextInset);
+    ImGui::SetNextWindowPos({displayWidth / 2 - width / 2, top + theme::px(kBakeTop)}, ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize({width, 0}, ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin(kBakeTitle, &ui.showBake, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDocking)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + textWidth);
+    if (refused)
+        refusal_section(editor, ui);
+    if (editor.settings.wsOpen >= 0)
+        progress_sections(editor, renderer, ui);
     ImGui::Dummy({textWidth, 0});
     ImGui::PopTextWrapPos();
     ImGui::End();
+    if (!ui.showBake)
+        ui.bakeRefusal = {};  // closed: the next opening starts without an old reason
 }
 
 // Shown once, in place of a question before every one; File > Preferences brings it back.

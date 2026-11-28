@@ -30,18 +30,17 @@ static std::string tool_command_line(Settings& settings, const Workspace& worksp
         return run + in_quotes((tools / "playtest.py").u8string()) + " --install " + in_quotes(workspace.install) +
                " --checksums " + in_quotes((ws_data(settings, workspace) / "checksums_047.json").u8string()) +
                " --stdin-control --map " + args.substr(9);
-    if (bake && (ws_is047(workspace) || !tools_full(settings)))
+    if (bake)
         return run + in_quotes((tools / "bake.py").u8string()) + " --game " + in_quotes(workspace.game) +
                " --overlay " + in_quotes(overlay) + " --cache " + in_quotes(data) + " --install " +
-               in_quotes(workspace.install) + " --stdin-control";
+               in_quotes(workspace.install) + " --quick --stdin-control";
     if (!tools_full(settings)) {
         problem = "this function needs the full tool set, which is not in the tools folder";
         return "";
     }
     return run + in_quotes((tools / "cli.py").u8string()) + " --game " + in_quotes(workspace.game) + " --game047 " +
-           in_quotes(workspace.reference) + " --overlay " + in_quotes(overlay) + " --cache " + in_quotes(data) +
-           " --checksums " + in_quotes(workspace.checksums) +
-           (workspace.install.empty() ? "" : " --install " + in_quotes(workspace.install)) + " " + args;
+           in_quotes(workspace.reference) + " --overlay " + in_quotes(overlay) + " --cache " + in_quotes(data) + " " +
+           args;
 }
 
 // The job object ends every process in it when its last handle closes: a tool never outlives the editor.
@@ -157,21 +156,21 @@ static void end_tool_task(Tasks& tasks, int task, int code, const std::string& l
     }
 }
 
-void run_cli(Settings& settings, Log& log, Jobs& jobs, Tasks& tasks, const std::string& args, const char* kind,
+bool run_cli(Settings& settings, Log& log, Jobs& jobs, Tasks& tasks, const std::string& args, const char* kind,
              const std::string& name, std::function<void(int)> then) {
     if (jobs.running) {
         log.status = "a job is still running";
-        return;
+        return false;
     }
     if (settings.wsOpen < 0) {
         log.status = "no game folder open";
-        return;
+        return false;
     }
     std::string problem;
     std::string commandLine = tool_command_line(settings, settings.workspaces[settings.wsOpen], args, problem);
     if (commandLine.empty()) {
         log.status = problem;
-        return;
+        return false;
     }
     bool stoppable = strcmp(kind, "bake") == 0 || strcmp(kind, "play") == 0;
     int task = task_begin(tasks, kind, name, "starting Python", stoppable);
@@ -186,11 +185,11 @@ void run_cli(Settings& settings, Log& log, Jobs& jobs, Tasks& tasks, const std::
     if (!start_tool(fs::u8path(commandLine).wstring(), settings.root, tool)) {
         logln(log, "cannot start python (is it on PATH?)");
         task_end(tasks, task, TaskState::Failed, "cannot start Python: " + settings.python, "",
-                 "Install Python 3.10 or newer, or set its command in the settings file (python=)");
+                 "Install Python 3.10 or newer, or set the Python command in File > Game folders");
         jobs.code = -1;
         jobs.done = true;
         jobs.running = false;
-        return;
+        return false;
     }
     {
         std::lock_guard<std::mutex> lock(jobs.mutex);
@@ -218,6 +217,7 @@ void run_cli(Settings& settings, Log& log, Jobs& jobs, Tasks& tasks, const std::
         jobs.done = true;
         jobs.running = false;
     }).detach();
+    return true;
 }
 
 void stop_job(Jobs& jobs, Tasks& tasks, const char* word) {

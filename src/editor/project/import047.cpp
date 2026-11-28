@@ -9,7 +9,7 @@
 void find_047(Editor& editor) {
     editor.imports047.clear();
     if (editor.settings.game047.empty()) {
-        editor.log.status = "set a 0.47 reference folder in File > Game folders";
+        editor.log.status = "Meshes from 0.47 needs a 0.47 folder (optional, File > Game folders)";
         return;
     }
     if (!editor.vfs047) {

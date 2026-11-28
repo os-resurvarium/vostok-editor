@@ -2,6 +2,7 @@
 #include "core/common.h"
 #include "app/command_registry.h"
 #include "game/model_read.h"
+#include "project/bake.h"
 #include "project/field_defaults.h"
 #include "project/selection.h"
 #include "tools/scene_import.h"
@@ -88,8 +89,10 @@ struct UiState {
     float bakeCell = 16, bakeEv = 12;
     int bakeRes = 128;
     bool showGround = false;
-    // bakeSetup: the test copy folder setup is shown; showPlayIntro: Bake and play's first-run explanation.
+    // bakeSetup: the test copy folder setup is shown; bakeRefusal: why the last Bake or Play could not start;
+    // showPlayIntro: Bake and play's first-run explanation.
     bool showBake = false, bakeSetup = false, bakeAgree = false;
+    BakeRefusal bakeRefusal;
     std::string bakeDir;
     bool showPlayIntro = false, playIntroHide = true;
     bool tasksOpen = false;
@@ -107,9 +110,10 @@ struct UiState {
     RecoveryUi recovery;
     bool showPreferences = false;
     InspectorUi inspector;
-    // Port window: the 0.47 maps to port.
+    // Port window: the 0.47 maps to port; portWeather047: the port takes 0.47's weather instead of the 0.69 map's.
     std::vector<std::string> sources;
     int pickedSource = -1;
+    bool portWeather047 = false;
     char saveAs[128] = "";
 };
 

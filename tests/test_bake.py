@@ -8,7 +8,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -19,16 +18,9 @@ import resindex
 from make_fixtures import box_collision, fake_game_files, map_project, write_fake_game
 from mapbuild import collect, exepatch, pipeline, testcopy, texturepool, write
 
-try:
-    import build
-except OSError:  # no D3D compilers on this machine: the build.py tests are skipped
-    build = None
-
 BAKE = os.path.join(ROOT, 'tools', 'bake.py')
 EXE = os.path.join('binaries', 'x86', 'survarium.exe')
 FIXTURE_OVERLAY = os.path.join(ROOT, 'tests', 'fixtures', 'overlay')
-# The stub look's files: a shader, and its own copy of the overlay's map (the overlay's must win).
-LOOK_FILES = {'shaders/tone_mapping.ps/00000': b'look shader', 'projects/test/map/client_project': b'the look copy'}
 
 
 def write_file(path, data):
@@ -108,6 +100,16 @@ class Bake(FakeGame):
             list(write.read_back(os.path.join(copy_game, 'resources.01.db'))), ['projects/test/map/client_project']
         )
 
+    def test_quick_keeps_the_program_files_of_the_copy(self):
+        self.assertEqual(self.run_bake().returncode, 0)
+        kept = os.path.join(self.copy, 'game', 'configs', 'system.cfg')
+        write_file(kept, b'changed in the copy')
+        result = self.run_bake('--quick')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("copying the game's program files", result.stdout)
+        with open(kept, 'rb') as kept_file:
+            self.assertEqual(kept_file.read(), b'changed in the copy')
+
     def test_refuses_unsafe_folders(self):
         write_file(os.path.join(self.copy, 'my_file.txt'), b'keep me')
         result = self.run_bake()
@@ -165,55 +167,6 @@ class QuickBake(FakeGame):
             self.assertEqual(kept_file.read(), b'changed in the copy')
         baked = write.read_back(os.path.join(self.copy, 'game', 'resources.01.db'))
         self.assertEqual(list(baked), ['projects/test/map/client_project'])
-
-
-class StubLook:
-    def __init__(self, options, shipped, env_projects):
-        """Takes what build.py's Look takes."""
-
-    def step_count(self):
-        return 1
-
-    def files(self, progress):
-        progress.step('building the look')
-        return dict(LOOK_FILES)
-
-
-@unittest.skipUnless(build, 'build.py needs the D3D compilers (d3dcompiler_43 / _47) to load')
-class BuildPath(FakeGame):
-    def run_build(self, *arguments):
-        command = ['build.py', '--game', self.game, '--cache', os.path.join(self.folder, 'cache'), *arguments]
-        with mock.patch.object(build, 'Look', StubLook), mock.patch.object(sys, 'argv', command):
-            return run_quietly(build.main)
-
-    def test_map_json_and_editor_data_never_reach_the_game(self):
-        lines = self.run_build('--overlay', FIXTURE_OVERLAY, '--install', self.copy)
-        self.assertIn('warning: test/map: the teams spawn only 30 m apart', lines)
-        baked = write.read_back(os.path.join(self.copy, 'game', 'resources.01.db'))
-        self.assertNotIn('projects/test/map/map.json', baked)
-        stripped = map_project((1, 2, 3), (4, 0, 4), spawns=[(0, 0, 0), (30, 0, 1)])
-        self.assertEqual(baked['projects/test/map/client_project'], stripped)
-        self.assertEqual(baked['shaders/tone_mapping.ps/00000'], b'look shader')
-        self.assertTrue(os.path.exists(os.path.join(self.copy, testcopy.MARKER)))
-        self.assertTrue(os.path.exists(os.path.join(self.copy, 'play_047look.bat')))
-        with open(os.path.join(self.copy, 'game', EXE), 'rb') as patched:
-            self.assertEqual(patched.read()[64:67], exepatch.RETURN_ZERO_OLD_CLIENT)
-        self.assertEqual(lines[-1], f'{self.copy}: start with play_047look.bat')
-
-    def test_the_look_alone_into_a_folder(self):
-        out = os.path.join(self.folder, 'out')
-        self.run_build('--no-install', '--out', out)
-        self.assertEqual(sorted(os.listdir(out)), ['resources.01.db'])
-        self.assertEqual(write.read_back(os.path.join(out, 'resources.01.db')), LOOK_FILES)
-        self.assertFalse(os.path.exists(self.copy))
-
-    def test_refuses_a_folder_of_other_files(self):
-        write_file(os.path.join(self.copy, 'my_file.txt'), b'keep me')
-        with self.assertRaises(SystemExit) as stopped:
-            self.run_build('--overlay', self.overlay, '--install', self.copy)
-        self.assertIn('not marked as a test copy', str(stopped.exception.code))
-        self.run_build('--overlay', self.overlay, '--install', self.copy, '--existing')
-        self.assertTrue(os.path.exists(os.path.join(self.copy, 'game', 'resources.01.db')))
 
 
 class Helpers(unittest.TestCase):

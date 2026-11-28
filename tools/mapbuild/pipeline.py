@@ -1,7 +1,4 @@
-"""Runs the map build pipeline: the overlay through every stage into a delivery target (bake.py, build.py)."""
-
-# A base (optional, e.g. build.py's 0.47 look) has step_count() and files(progress); its files become MapBuild.base,
-# which the overlay's files override.
+"""Runs the map build pipeline: the overlay through every stage into a delivery target (bake.py)."""
 
 import os
 import sys
@@ -19,11 +16,10 @@ from mapbuild.model import (
     print_line,
 )
 
-STAGES = ("check", "base", "collect", "normalize", "validate", "prepare", "checksums", "write", "deliver")
+STAGES = ("check", "collect", "normalize", "validate", "prepare", "checksums", "write", "deliver")
 # What to do when a stage fails without advice of its own.
 STAGE_FIXES = {
     "check": "Check the game folder (File > Game folders) and the test copy folder (Bake window)",
-    "base": "Read the log: the step before the error names the shader or setting that failed",
     "collect": "Check that every file of the overlay folder can be read (not open in another program)",
     "normalize": "Open the map in the editor and save it again",
     "validate": "Open the map in the editor and save it again",
@@ -34,13 +30,12 @@ STAGE_FIXES = {
 }
 
 
-def run(overlay_folder, game_folder, target, cache_folder, base=None, cancel=None, out=print_line):
-    """Builds the overlay (plus the base's files) and delivers it into the target; stops on a refusal, an error or a
-    cancel (the event `cancel`), leaving the target as it was."""
-    stages = [stage for stage in STAGES if base or stage != "base"]
-    progress = Progress(0, out=out, stages=stages, cancel=cancel)
+def run(overlay_folder, game_folder, target, cache_folder, cancel=None, out=print_line):
+    """Builds the overlay and delivers it into the target; stops on a refusal, an error or a cancel (the event
+    `cancel`), leaving the target as it was."""
+    progress = Progress(0, out=out, stages=list(STAGES), cancel=cancel)
     try:
-        build_and_deliver(overlay_folder, game_folder, target, cache_folder, base, progress)
+        build_and_deliver(overlay_folder, game_folder, target, cache_folder, progress)
     except Cancelled:
         target.discard()
         progress.cancelled()
@@ -60,25 +55,19 @@ def run(overlay_folder, game_folder, target, cache_folder, base=None, cancel=Non
         raise
 
 
-def build_and_deliver(overlay_folder, game_folder, target, cache_folder, base, progress):
+def build_and_deliver(overlay_folder, game_folder, target, cache_folder, progress):
     """The stages in order (see STAGES); raises on a refusal, an error or a cancel."""
     # Check the target before anything is read or written.
     progress.stage("check")
     target.check()
     paths = collect.overlay_paths(overlay_folder)
     projects = [path for path in paths if PROJECT_FILE.fullmatch(path)]
-    base_steps = base.step_count() if base else 0
-    progress.total = base_steps + len(paths) + len(projects) + target.step_count()
+    progress.total = len(paths) + len(projects) + target.step_count()
     progress.note(f"baking {len(paths)} edited files into {target.description}")
 
-    # Build: the base, the overlay, the editor's data stripped, validated (an error stops here, nothing written yet).
-    base_files = {}
-    if base:
-        progress.stage("base")
-        base_files = base.files(progress)
+    # Build: the overlay, the editor's data stripped, validated (an error stops here, nothing written yet).
     progress.stage("collect")
     build = collect.collect(overlay_folder, paths, target.tag, progress)
-    build.base = base_files
     progress.stage("normalize")
     normalize.normalize(build)
     progress.stage("validate")
@@ -90,12 +79,7 @@ def build_and_deliver(overlay_folder, game_folder, target, cache_folder, base, p
     progress.stage("checksums")
     resindex.CACHE = cache_folder
     os.makedirs(cache_folder, exist_ok=True)
-    game_index = resindex.Index(game_folder, target.tag)
-
-    def game_read(path):
-        """Returns a file of the game the maps are baked onto: the base's, else the game's own (None if neither)."""
-        return build.base[path] if path in build.base else game_index.read(path)
-
+    game_read = resindex.Index(game_folder, target.tag).read  # a file of the game itself (None if it has none)
     checksums.compute(build, game_read, progress)
     build.files.update(target.extra_files(build, game_read, progress))
     progress.stage("write")

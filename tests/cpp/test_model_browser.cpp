@@ -60,6 +60,17 @@ TEST(material_textures_lists_texture_parameters_once) {
     CHECK(material_textures(table("", {})).empty());
 }
 
+TEST(material_albedo_of_terrain_is_its_first_layer) {
+    // g_stage_terrain lists the mask and a normal map before the first layer's colour.
+    bc::Node mask = table("texture_mask", {text_field("value", "terrain/level_02_mask")});
+    bc::Node normal = table("texture_normal_0", {text_field("value", "terrain/grass_n")});
+    bc::Node layer = table("texture_diffuse_0", {text_field("value", "terrain/grass_d")});
+    bc::Node effect = table("effect", {mask, normal, layer});
+    bc::Node root = table("", {table("material", {table("g_stage", {effect})})});
+    CHECK(material_albedo(root) == "terrain/grass_d");
+    CHECK(material_albedo(table("", {})).empty());
+}
+
 TEST(orbit_frames_turns_zooms_and_pans) {
     Orbit orbit;
     orbit_frame(orbit, {-1, 0, -2}, {1, 2, 2});

@@ -134,7 +134,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     renderer.window =
         CreateWindowW(wc.lpszClassName, L"Vostok Editor " VOSTOK_VERSION_W, WS_OVERLAPPEDWINDOW, 60, 40,
                       offscreen ? 1280 : 1700, offscreen ? 720 : 960, nullptr, nullptr, inst, &windowContext);
-    if (!init_d3d(renderer, renderer.window)) {
+    // The debug layer is a developer tool: a release build ignores the switch.
+#ifdef VOSTOK_RELEASE
+    fs::path debugLog;
+#else
+    fs::path debugLog = editor.settings.d3dDebug ? exeDir / "d3d_debug.log" : fs::path();
+#endif
+    if (!init_d3d(renderer, renderer.window, debugLog)) {
         MessageBoxW(nullptr, L"Direct3D 11 init failed", L"Vostok Editor", MB_OK);
         return 1;
     }

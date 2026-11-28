@@ -151,7 +151,7 @@ static void draw_contents(Renderer& renderer, ModelPreview& preview, const Orbit
     if (options.wireframe) {
         renderer.ctx->OMSetBlendState(nullptr, nullptr, 0xffffffff);
         for (int pass = 0; pass < 3; pass++)
-            draw_model(renderer, preview.model, world, light.sh, kWireTint, false, pass, false, nullptr,
+            draw_model(renderer, preview.model, world, light.sh, kWireTint, false, pass, false, false,
                        wire_state(renderer, preview));
     }
     renderer.ctx->OMSetBlendState(renderer.bsAlpha, nullptr, 0xffffffff);

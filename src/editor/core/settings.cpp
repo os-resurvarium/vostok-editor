@@ -6,7 +6,7 @@ bool tools_ok(const fs::path& folder) {
     std::error_code ec;
     return !folder.empty() && fs::exists(folder / "tools" / "bake.py", ec);
 }
-// The full tools (tools/cli.py) are needed for porting, weather variants and the 0.47 look bake.
+// The full tools (tools/cli.py) are needed for porting from 0.47 and weather variants.
 bool tools_full(const Settings& settings) {
     std::error_code ec;
     return fs::exists(settings.root / "tools" / "cli.py", ec);
@@ -74,7 +74,7 @@ void save_settings(const Settings& settings) {
     for (auto& workspace : settings.workspaces)
         text += "\n[workspace]\nname=" + workspace.name + "\ngame=" + workspace.game +
                 "\nreference=" + workspace.reference + "\ninstall=" + workspace.install + "\ndata=" + workspace.data +
-                "\nbake_args=" + workspace.bakeArgs + "\nchecksums=" + workspace.checksums + "\n";
+                "\n";
     std::error_code ec;
     fs::create_directories(settings.settingsFile.parent_path(), ec);
     if (FILE* file = _wfopen(settings.settingsFile.c_str(), L"wb")) {
@@ -157,6 +157,7 @@ bool load_settings(Settings& settings) {
                 load_editor_setting(settings, key, value);
             continue;
         }
+        // Older files' bake_args= and checksums= (the removed 0.47 look bake) are ignored like any unknown key.
         Workspace& workspace = settings.workspaces.back();
         if (key == "name")
             workspace.name = value;
@@ -168,10 +169,6 @@ bool load_settings(Settings& settings) {
             workspace.install = value;
         else if (key == "data")
             workspace.data = value;
-        else if (key == "bake_args")
-            workspace.bakeArgs = value;
-        else if (key == "checksums")
-            workspace.checksums = value;
     }
     return true;
 }
@@ -230,7 +227,6 @@ void first_run_defaults(Settings& settings) {
         settings.workspaces.push_back(workspace);
     }
 #else  // the development repository
-    std::string bake = "--env min_auto_exposure_value=11 --env max_auto_exposure_value=11";
     std::error_code ec;
     bool repo = fs::exists(settings.root / "work", ec);
     std::string ref =
@@ -239,12 +235,9 @@ void first_run_defaults(Settings& settings) {
         Workspace workspace;
         workspace.name = "Survarium (Steam)";
         workspace.game = gameFolder;
-        workspace.bakeArgs = bake;
         workspace.reference = ref;
-        if (repo) {  // keep the edits, cache and test copy made so far
+        if (repo)  // keep the edits, cache and test copy made so far
             workspace.data = (settings.root / "work").u8string();
-            workspace.bakeArgs = bake + " --add-map level_01/rain_tdm --add-map level_01/evn_tdm";
-        }
         settings.workspaces.push_back(workspace);
     }
     if (!ref.empty()) {

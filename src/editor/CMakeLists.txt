@@ -4,7 +4,7 @@ list(REMOVE_ITEM editor_sources "${VOSTOK_EDITOR_SRC}/main.cpp")
 add_library(editor_modules OBJECT ${editor_sources})
 target_compile_options(editor_modules PRIVATE ${VOSTOK_WARNINGS})
 target_include_directories(editor_modules PUBLIC "${VOSTOK_EDITOR_SRC}")
-target_link_libraries(editor_modules PUBLIC imgui icon_font_headers d3d11 dxgi d3dcompiler user32 gdi32 shell32 dwmapi dbghelp ole32
+target_link_libraries(editor_modules PUBLIC imgui icon_font_headers d3d11 dxgi dxguid d3dcompiler user32 gdi32 shell32 dwmapi dbghelp ole32
                       advapi32 winmm)
 if(VOSTOK_VORBIS)
     target_link_libraries(editor_modules PUBLIC stb_vorbis)

@@ -2,6 +2,7 @@
 #include "app/editor.h"
 #include "core/settings.h"
 #include "project/project.h"
+#include "render/d3d_debug.h"
 #include "render/renderer.h"
 
 LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -67,6 +68,7 @@ LONG WINAPI on_crash(EXCEPTION_POINTERS* exceptionPointers) {
             report += std::string("  ") + lineInfo.FileName + ":" + std::to_string(lineInfo.LineNumber);
         report += "\n";
     }
+    report += d3d_debug_crash_report();
     if (FILE* textFile = _wfopen((base.wstring() + L".txt").c_str(), L"wb")) {
         fwrite(report.data(), 1, report.size(), textFile);
         fclose(textFile);

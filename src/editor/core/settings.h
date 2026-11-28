@@ -2,9 +2,10 @@
 #include "core/common.h"
 #include "core/vfs.h"
 
-// A game folder ("workspace"): reference = optional 0.47 game folder, install = optional test copy that Bake writes.
+// A game folder ("workspace"): reference = optional 0.47 game folder for the port tools, install = the test copy
+// that Bake writes.
 struct Workspace {
-    std::string name, game, reference, install, data, bakeArgs, checksums;
+    std::string name, game, reference, install, data;
 };
 
 struct Settings {
@@ -33,6 +34,8 @@ struct Settings {
     std::vector<std::string> recentProjects, recentPicks;
     // Command-line run: no message boxes.
     bool headless = false;
+    // --d3d-debug: the Direct3D debug layer, its messages in d3d_debug.log (never in a release build).
+    bool d3dDebug = false;
 };
 
 void apply_tools_dir(Settings& settings);

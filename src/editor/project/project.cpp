@@ -178,22 +178,6 @@ XMFLOAT3 color_of_type(const std::string& type) {
     return {0.8f, 0.8f, 0.8f};
 }
 
-// Nearest first, at most 8; -1 ends the list.
-void probes_overlapping(const Project& project, XMFLOAT3 boundsMin, XMFLOAT3 boundsMax, int pidx[8]) {
-    std::vector<std::pair<float, int>> candidates;
-    for (int probeIndex = 0; probeIndex < (int)project.probes.size(); probeIndex++) {
-        auto& probe = project.probes[probeIndex];
-        if (boundsMax.x < probe.bmin.x || boundsMin.x > probe.bmax.x || boundsMax.y < probe.bmin.y ||
-            boundsMin.y > probe.bmax.y || boundsMax.z < probe.bmin.z || boundsMin.z > probe.bmax.z)
-            continue;
-        float dx = probe.pos.x - (boundsMin.x + boundsMax.x) / 2, dy = probe.pos.y - (boundsMin.y + boundsMax.y) / 2,
-              dz = probe.pos.z - (boundsMin.z + boundsMax.z) / 2;
-        candidates.push_back({dx * dx + dy * dy + dz * dz, probeIndex});
-    }
-    std::sort(candidates.begin(), candidates.end());
-    for (int slot = 0; slot < 8; slot++)
-        pidx[slot] = slot < (int)candidates.size() ? candidates[slot].second : -1;
-}
 void build_instance(Project& project, Vfs& vfs, Renderer& renderer, Inst& inst) {
     bc::Node* object = obj(project, inst.list, inst.index);
     XMMATRIX world = world_of(object);
@@ -238,7 +222,6 @@ void build_instance(Project& project, Vfs& vfs, Renderer& renderer, Inst& inst) 
         }
     }
     inst.probeScore = best;
-    probes_overlapping(project, inst.wmin, inst.wmax, inst.pidx);
     read_editor_fields(project, inst);
 }
 
@@ -336,7 +319,6 @@ static void add_grass(Project& project, const GrassLayer& grassLayer, size_t sam
             inst.probe = probeIndex;
         }
     }
-    probes_overlapping(project, inst.wmin, inst.wmax, inst.pidx);
     project.grass.push_back(inst);
 }
 
@@ -468,16 +450,80 @@ static void collect_probes(Project& project) {
             }
 }
 
-// For the game lighting shader: gProbes (t8) and their reflection cubes (t18).
+ProbeGrid probe_grid(const std::vector<Probe>& probes) {
+    constexpr float kMostCells = 128;  // cells along the longer side
+    constexpr float kSmallestCell = 2;  // metres
+    ProbeGrid grid;
+    if (probes.empty())
+        return grid;
+    float lowX = 1e30f, lowZ = 1e30f, highX = -1e30f, highZ = -1e30f;
+    for (const Probe& probe : probes) {
+        lowX = std::min(lowX, probe.bmin.x);
+        lowZ = std::min(lowZ, probe.bmin.z);
+        highX = std::max(highX, probe.bmax.x);
+        highZ = std::max(highZ, probe.bmax.z);
+    }
+    float cell = std::max(std::max(highX - lowX, highZ - lowZ) / kMostCells, kSmallestCell);
+    grid.cornerX = lowX;
+    grid.cornerZ = lowZ;
+    grid.cellsPerMetre = 1 / cell;
+    grid.columns = (int)((highX - lowX) / cell) + 1;
+    grid.rows = (int)((highZ - lowZ) / cell) + 1;
+    std::vector<std::vector<uint32_t>> cellProbes((size_t)grid.columns * grid.rows);
+    auto column_of = [&](float x) { return std::clamp((int)((x - lowX) / cell), 0, grid.columns - 1); };
+    auto row_of = [&](float z) { return std::clamp((int)((z - lowZ) / cell), 0, grid.rows - 1); };
+    for (uint32_t probeIndex = 0; probeIndex < (uint32_t)probes.size(); probeIndex++) {
+        const Probe& probe = probes[probeIndex];
+        for (int row = row_of(probe.bmin.z); row <= row_of(probe.bmax.z); row++)
+            for (int column = column_of(probe.bmin.x); column <= column_of(probe.bmax.x); column++)
+                cellProbes[(size_t)row * grid.columns + column].push_back(probeIndex);
+    }
+    for (const std::vector<uint32_t>& inCell : cellProbes) {
+        grid.cells.push_back((uint32_t)grid.list.size());
+        grid.cells.push_back((uint32_t)inCell.size());
+        grid.list.insert(grid.list.end(), inCell.begin(), inCell.end());
+    }
+    return grid;
+}
+
+// An immutable structured buffer of count items and its view (both null when count is 0).
+static void structured_buffer(const Renderer& renderer, const void* items, size_t count, UINT stride,
+                              ID3D11Buffer*& buffer, ID3D11ShaderResourceView*& view) {
+    if (!count)
+        return;
+    D3D11_BUFFER_DESC bufferDesc{(UINT)(count * stride), D3D11_USAGE_IMMUTABLE, D3D11_BIND_SHADER_RESOURCE, 0,
+                                 D3D11_RESOURCE_MISC_BUFFER_STRUCTURED, stride};
+    D3D11_SUBRESOURCE_DATA data{items};
+    renderer.dev->CreateBuffer(&bufferDesc, &data, &buffer);
+    D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+    srvDesc.Format = DXGI_FORMAT_UNKNOWN;
+    srvDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
+    srvDesc.Buffer.NumElements = (UINT)count;
+    if (buffer)
+        renderer.dev->CreateShaderResourceView(buffer, &srvDesc, &view);
+}
+
+// For the game lighting shader: the probe grid (t23, t24).
+static void upload_probe_grid(const Project& project, Renderer& renderer) {
+    release(renderer.probeCellSrv);
+    release(renderer.probeCellBuf);
+    release(renderer.probeListSrv);
+    release(renderer.probeListBuf);
+    ProbeGrid grid = probe_grid(project.probes);
+    renderer.probeGrid = {grid.cornerX, grid.cornerZ, grid.cellsPerMetre, 0};
+    renderer.probeGridSize[0] = grid.columns;
+    renderer.probeGridSize[1] = grid.rows;
+    structured_buffer(renderer, grid.cells.data(), grid.cells.size() / 2, 2 * sizeof(uint32_t), renderer.probeCellBuf,
+                      renderer.probeCellSrv);
+    structured_buffer(renderer, grid.list.data(), grid.list.size(), sizeof(uint32_t), renderer.probeListBuf,
+                      renderer.probeListSrv);
+}
+
+// For the game lighting shader: gProbes (t8), their reflection cubes (t18) and the probe grid.
 static void upload_probes(const Project& project, Vfs& vfs, Renderer& renderer) {
-    if (renderer.probeSrv) {
-        renderer.probeSrv->Release();
-        renderer.probeSrv = nullptr;
-    }
-    if (renderer.probeBuf) {
-        renderer.probeBuf->Release();
-        renderer.probeBuf = nullptr;
-    }
+    release(renderer.probeSrv);
+    release(renderer.probeBuf);
+    upload_probe_grid(project, renderer);
     if (project.probes.empty())
         return;
     // One cube array, read again only when the names change.
@@ -498,17 +544,8 @@ static void upload_probes(const Project& project, Vfs& vfs, Renderer& renderer) 
         gpuProbe.reflect = {probe.parallax ? 1.f : 0.f, probe.reflectScale, (float)renderer.probeCubes.mips - 1, 0};
         gpuProbes.push_back(gpuProbe);
     }
-    D3D11_BUFFER_DESC bufferDesc{
-        (UINT)(gpuProbes.size() * sizeof(GpuProbe)), D3D11_USAGE_IMMUTABLE, D3D11_BIND_SHADER_RESOURCE, 0,
-        D3D11_RESOURCE_MISC_BUFFER_STRUCTURED,       sizeof(GpuProbe)};
-    D3D11_SUBRESOURCE_DATA data{gpuProbes.data()};
-    renderer.dev->CreateBuffer(&bufferDesc, &data, &renderer.probeBuf);
-    D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-    srvDesc.Format = DXGI_FORMAT_UNKNOWN;
-    srvDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
-    srvDesc.Buffer.NumElements = (UINT)gpuProbes.size();
-    if (renderer.probeBuf)
-        renderer.dev->CreateShaderResourceView(renderer.probeBuf, &srvDesc, &renderer.probeSrv);
+    structured_buffer(renderer, gpuProbes.data(), gpuProbes.size(), sizeof(GpuProbe), renderer.probeBuf,
+                      renderer.probeSrv);
 }
 
 static void map_bounds(Project& project) {

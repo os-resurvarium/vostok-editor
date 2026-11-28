@@ -74,6 +74,8 @@ void set_frame(const Renderer& renderer, const XMFLOAT4X4& vp, float ev_mul, XMF
     frame->apE = renderer.apE;
     frame->apF = renderer.apF;
     frame->apG = renderer.apG;
+    frame->probeGrid = renderer.probeGrid;
+    memcpy(frame->probeGridSize, renderer.probeGridSize, sizeof frame->probeGridSize);
     frame->sunDir = {sun.x, sun.y, sun.z, sunOn};
     frame->sunColor = {sunCol.x, sunCol.y, sunCol.z, 0};
     frame->fogColor = fog;
@@ -109,9 +111,10 @@ void bind_mesh_pipeline(const Renderer& renderer, bool shadow) {
 }
 
 // Draws the surfaces of a model that belong to the pass (0 opaque, 1 decal, 2 transparent) with its ambient light
-// (sh: SH9), tint and probes; shadow: as a shadow caster; rasterizer: a state for every surface (null: by material).
+// (sh: SH9) and tint; probeLight: the game lighting's probes light it; shadow: as a shadow caster; rasterizer: a state
+// for every surface (null: by material).
 void draw_model(const Renderer& renderer, const Model& model, FXMMATRIX world, const XMFLOAT4* sh, XMFLOAT4 tint,
-                bool mirrored, int pass, bool shadow, const int* pidx, ID3D11RasterizerState* rasterizer) {
+                bool mirrored, int pass, bool shadow, bool probeLight, ID3D11RasterizerState* rasterizer) {
     ObjectCB constants;
     XMStoreFloat4x4(&constants.world, XMMatrixTranspose(world));
     for (int coefficient = 0; coefficient < 9; coefficient++)
@@ -123,18 +126,28 @@ void draw_model(const Renderer& renderer, const Model& model, FXMMATRIX world, c
             continue;
         if (renderer.waterPass ? !mat->water : (renderer.heightPass && mat->alphaRef >= 0))
             continue;  // water surfaces / no leaves or grass
-        constants.mat = {mat->alphaRef, mat->vblend ? 1.f : 0.f, mat->normal ? 1.f : 0.f,
+        bool layered = mat->layered && mat->mask;
+        bool terrain = mat->terrain && mat->mask;
+        bool terrainNormals = terrain && std::any_of(std::begin(mat->layerNormal), std::end(mat->layerNormal),
+                                                     [](ID3D11ShaderResourceView* map) { return map != nullptr; });
+        constants.mat = {mat->alphaRef, mat->vblend ? 1.f : 0.f, mat->normal || terrainNormals ? 1.f : 0.f,
                          mat->multiply ? 2.f
                          : mat->pass   ? 1.f
                                        : 0.f};
         constants.albedoColor = mat->color;
-        constants.mat2 = {mat->trans ? 1.f : 0.f, 0, 0, 0};
+        constants.mat2 = {mat->trans ? 1.f : 0.f, terrain && mat->layer[4] ? 1.f : 0.f, 0, 0};
         constants.surface = mat->surface;
         constants.layerTile = {mat->layerTile[0], mat->layerTile[1], mat->layerTile[2], mat->layerTile[3]};
-        constants.layerTile2 = {mat->layerTile[4], mat->maskTile, mat->layered && mat->mask ? 1.f : 0.f, 0};
+        constants.layerTile2 = {mat->layerTile[4], mat->maskTile, layered ? 1.f : 0.f, terrain ? 1.f : 0.f};
         for (int layerIndex = 0; layerIndex < 5; layerIndex++)
             constants.layerColor[layerIndex] = mat->layerColor[layerIndex];
-        if (mat->layered && mat->mask) {
+        if (terrainNormals) {
+            ID3D11ShaderResourceView* normals[4];
+            for (int layerIndex = 0; layerIndex < 4; layerIndex++)
+                normals[layerIndex] = mat->layerNormal[layerIndex] ? mat->layerNormal[layerIndex] : renderer.flatNormal;
+            renderer.ctx->PSSetShaderResources(19, 4, normals);
+        }
+        if (layered || terrain) {
             ID3D11ShaderResourceView* layers[6] = {mat->mask,
                                                    mat->layer[0] ? mat->layer[0] : renderer.white,
                                                    mat->layer[1] ? mat->layer[1] : renderer.white,
@@ -143,8 +156,7 @@ void draw_model(const Renderer& renderer, const Model& model, FXMMATRIX world, c
                                                    mat->layer[4] ? mat->layer[4] : renderer.white};
             renderer.ctx->PSSetShaderResources(9, 6, layers);
         }
-        for (int slot = 0; slot < 8; slot++)
-            constants.pidx[slot] = pidx && renderer.gameLighting ? pidx[slot] : -1;
+        constants.lighting = {probeLight && renderer.gameLighting ? 1.f : 0.f, 0, 0, 0};
         if (pass == 1)
             renderer.ctx->OMSetBlendState(mat->multiply ? renderer.bsMul : renderer.bsAlpha, nullptr, 0xffffffff);
         D3D11_MAPPED_SUBRESOURCE mapped;
@@ -233,7 +245,7 @@ void draw_instances(Editor& editor, Renderer& renderer, const BoundingFrustum* f
                    : selected                 ? XMFLOAT4{1.f, 0.6f, 0.1f, 0.35f}
                    : renderer.view.lightCheck ? coverage_tint(inst.probeScore)
                                               : XMFLOAT4{0, 0, 0, 0},
-                   inst.mirrored, pass, shadow, renderer.noAmbient ? nullptr : inst.pidx);
+                   inst.mirrored, pass, shadow, !renderer.noAmbient);
     }
     if (!grass || !renderer.view.foliage || !editor.listShown[L_VISUAL] || renderer.heightPass)
         return;
@@ -254,7 +266,7 @@ void draw_instances(Editor& editor, Renderer& renderer, const BoundingFrustum* f
                    renderer.noAmbient ? dark
                    : inst.probe >= 0  ? editor.project.probes[inst.probe].sh
                                       : flat,
-                   XMFLOAT4{0, 0, 0, 0}, false, pass, shadow, renderer.noAmbient ? nullptr : inst.pidx);
+                   XMFLOAT4{0, 0, 0, 0}, false, pass, shadow, !renderer.noAmbient);
     }
 }
 
@@ -574,6 +586,8 @@ static void mesh_pass(Editor& editor, Renderer& renderer, const SceneTarget& tar
     renderer.ctx->PSSetShaderResources(3, 1, &renderer.shadowSrv);
     renderer.ctx->PSSetShaderResources(7, 1, &renderer.shadowSrv2);
     renderer.ctx->PSSetShaderResources(8, 1, &renderer.probeSrv);
+    ID3D11ShaderResourceView* probeGrid[2] = {renderer.probeCellSrv, renderer.probeListSrv};
+    renderer.ctx->PSSetShaderResources(23, 2, probeGrid);
     if (renderer.gameLighting) {  // the game's specular lookup table and the probes' reflection cubes
         ID3D11ShaderResourceView* specular[2] = {texture(editor.vfs, renderer, "engine/dfg_1", false),
                                                  renderer.probeCubes.srv};
@@ -593,8 +607,10 @@ static void mesh_pass(Editor& editor, Renderer& renderer, const SceneTarget& tar
         anomalies_draw(editor, renderer, view, camPos,
                        ImGui::GetCurrentContext() ? ImGui::GetIO().DeltaTime : 1 / 60.f);
     renderer.ctx->OMSetBlendState(nullptr, nullptr, 0xffffffff);
+    // Both shadow maps are depth targets in the next frame's shadow pass: leave no slot reading them.
     ID3D11ShaderResourceView* none = nullptr;
     renderer.ctx->PSSetShaderResources(3, 1, &none);
+    renderer.ctx->PSSetShaderResources(7, 1, &none);
 }
 
 // The object markers: boxes (near the camera or selected), respawn crosses in the map view, probe volumes.

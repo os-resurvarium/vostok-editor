@@ -354,8 +354,8 @@ static void test_game_folders(Editor& editor, Renderer& renderer, UiState& ui, c
     editor.settings.settingsDir = out.parent_path();
     editor.settings.workspaces = {
         {"A = 0.69 (spaces, =)", editor.settings.game069.u8string(), editor.settings.game047.u8string(), "",
-         (out.parent_path() / "wsA").u8string(), "--env x=1 --env y=2", ""},
-        {"B 0.47", editor.settings.game047.u8string(), "", "", (out.parent_path() / "wsB").u8string(), "", ""}};
+         (out.parent_path() / "wsA").u8string()},
+        {"B 0.47", editor.settings.game047.u8string(), "", "", (out.parent_path() / "wsB").u8string()}};
     editor.settings.python = "py -3";
     editor.settings.autoOpenLast = true;
     save_settings(editor.settings);
@@ -365,7 +365,7 @@ static void test_game_folders(Editor& editor, Renderer& renderer, UiState& ui, c
     check(report,
           load_settings(editor.settings) && editor.settings.workspaces.size() == 2 &&
               editor.settings.workspaces[0].name == before[0].name &&
-              editor.settings.workspaces[0].bakeArgs == before[0].bakeArgs &&
+              editor.settings.workspaces[0].reference == before[0].reference &&
               editor.settings.workspaces[1].game == before[1].game && editor.settings.python == "py -3" &&
               editor.settings.autoOpenLast,
           "settings saved and read back");

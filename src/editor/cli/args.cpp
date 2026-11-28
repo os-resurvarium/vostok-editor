@@ -177,7 +177,9 @@ static bool parse_view_option(Renderer& renderer, UiState& ui, const std::wstrin
 }
 
 static bool parse_setting_option(Editor& editor, const std::wstring& arg, ArgReader& reader) {
-    if (arg == L"--game" && reader.has(1))
+    if (arg == L"--d3d-debug")
+        editor.settings.d3dDebug = true;
+    else if (arg == L"--game" && reader.has(1))
         editor.settings.game069 = reader.next();
     else if (arg == L"--tools" && reader.has(1)) {
         editor.settings.toolsDir = narrow(reader.next());

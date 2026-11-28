@@ -24,8 +24,10 @@ struct Material {
     XMFLOAT3 decalNormalScale{1, 1, 1};
     // terrain_layered (level_11's ground, imported layered terrain): five tiled albedos blended by a mask; shortcut:
     // the layers' normal maps are not drawn here (flat ground shading), add them when the preview needs the bumps
-    bool layered = false;
-    ID3D11ShaderResourceView *mask = nullptr, *layer[5] = {};
+    // terrain (g_stage_terrain, level_02's and level_04's ground): layers 0-3 by the mask's rgba, each with its normal
+    // map, and layer 4 the base albedo (texture_detail_0) overlaid on them
+    bool layered = false, terrain = false;
+    ID3D11ShaderResourceView *mask = nullptr, *layer[5] = {}, *layerNormal[4] = {};
     float maskTile = 1, layerTile[5] = {1, 1, 1, 1, 1};
     XMFLOAT4 layerColor[5] = {{1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}};
 };

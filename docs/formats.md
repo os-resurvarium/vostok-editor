@@ -30,7 +30,7 @@ sees it. The editor writes `editor_hidden`, `editor_frozen`, `editor_group`, `ed
 The bake, build and play-test tools print one line per event (`tools/mapbuild/model.py`); the editor parses them.
 ```
 [3/120] packing projects/level_01/day/client_project     a step: its number, the steps in all, what it does
-[stage 4/9] validate                                     a stage: its number, the stages in all, its name
+[stage 4/8] validate                                     a stage: its number, the stages in all, its name
 [bytes 52428800/1468006400] resources.42.db              bytes of the step in progress (big files, every 8 MB)
 [failed] write | resources.42.db | does not read back | Check the free space ...
                                                          stage | file | what went wrong | what to do
@@ -85,6 +85,21 @@ that opens belongs to a dead editor, so its autosaves are offered for recovery.
 `VostokEditor.ini` holds the settings and key bindings (`key.<command id>=Ctrl+Shift+S`); `VostokEditor_layout.ini`
 the docked layout; `theme.ini` overrides lines of `themes\rough_dark.ini` (sections `[colour]`, `[size]`, `[font]`,
 `[look]`, `[imgui]`).
+
+Each game folder is a `[workspace]` block:
+```
+[workspace]
+name=Survarium (Steam)
+game=C:\Games\Survarium\game  the game folder (holds resources.00.db); only read
+reference=                    optional 0.47b2 game folder, read only by the 0.47 tools (Port map, weather variants,
+                              Meshes from 0.47); opening, editing, Bake and Play never use it
+install=D:\Vostok test copy   the test copy Bake writes
+data=                         edits and caches (empty: <settings folder>\workspaces\<name>)
+```
+Bake takes no options: it builds the overlay as it is and writes each map's collision checksum to
+`<data>\checksums_<047|069>.json`. Files from Vostok Editor 1.4 and older may hold `bake_args=` (options of the
+removed 0.47 look bake, such as `--env min_auto_exposure_value=11`) and `checksums=` (a server's checksum table that
+only that bake updated): both are ignored when read and gone from the file after the next save, as any unknown key.
 
 ## Import descriptions
 Import asset > Terrain and > Vegetation read a JSON file; paths inside are relative to that file. Types: `num`,

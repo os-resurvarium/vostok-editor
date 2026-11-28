@@ -126,6 +126,46 @@ TEST(changed_bindings_go_through_the_settings_file_and_back) {
     CHECK_EQ(reloaded.keys[0], ImGuiMod_Ctrl | ImGuiKey_S);
 }
 
+TEST(settings_of_the_0_47_look_bake_are_dropped_and_the_rest_kept) {
+    std::filesystem::path file = test::scratch() / "old.ini";
+    FILE* out = _wfopen(file.c_str(), L"wb");
+    CHECK(out != nullptr);
+    if (!out)
+        return;
+    fputs("python=py -3\r\n"
+          "[workspace]\r\n"
+          "name=Survarium (Steam)\r\n"
+          "game=C:\\Games\\Survarium\\game\r\n"
+          "reference=C:\\Games\\Survarium 0.47\\game\r\n"
+          "install=D:\\Vostok test copy\r\n"
+          "data=\r\n"
+          "bake_args=--env min_auto_exposure_value=11 --env max_auto_exposure_value=11 --add-map level_01/rain_tdm\r\n"
+          "checksums=D:\\server\\map_checksums.json\r\n",
+          out);
+    fclose(out);
+    Settings settings;
+    settings.settingsFile = file;
+    CHECK(load_settings(settings));
+    CHECK_EQ(settings.python, std::string("py -3"));
+    CHECK_EQ(settings.workspaces.size(), 1u);
+    if (settings.workspaces.size() != 1)
+        return;
+    const Workspace& workspace = settings.workspaces[0];
+    CHECK_EQ(workspace.game, std::string("C:\\Games\\Survarium\\game"));
+    CHECK_EQ(workspace.reference, std::string("C:\\Games\\Survarium 0.47\\game"));
+    CHECK_EQ(workspace.install, std::string("D:\\Vostok test copy"));
+    save_settings(settings);
+    std::vector<uint8_t> bytes = test::read_file(file);
+    std::string saved(bytes.begin(), bytes.end());
+    CHECK(saved.find("bake_args") == std::string::npos);
+    CHECK(saved.find("checksums") == std::string::npos);
+    CHECK(saved.find("reference=C:\\Games\\Survarium 0.47\\game\n") != std::string::npos);
+    Settings reread;
+    reread.settingsFile = file;
+    CHECK(load_settings(reread));
+    CHECK_EQ(reread.workspaces.size(), 1u);
+}
+
 TEST(recent_lists_keep_the_newest_first_once) {
     std::vector<std::string> recent;
     for (const char* entry : {"a", "b", "c", "b"})

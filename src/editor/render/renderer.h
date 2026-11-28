@@ -35,9 +35,12 @@ struct Renderer {
     ID3D11InputLayout *layout = nullptr, *lineLayout = nullptr;
     ID3D11Buffer *cbFrame = nullptr, *cbObject = nullptr, *lineVb = nullptr;
     UINT lineCap = 0;
-    // Probes for the game lighting's shaders (t8) and their reflection cubes (t18).
-    ID3D11Buffer* probeBuf = nullptr;
-    ID3D11ShaderResourceView* probeSrv = nullptr;
+    // Probes for the game lighting's shaders (t8) and their reflection cubes (t18); the probe grid (cells t23, their
+    // probe lists t24; probeGrid and probeGridSize as in FrameCB) lets each pixel find every probe that reaches it.
+    ID3D11Buffer *probeBuf = nullptr, *probeCellBuf = nullptr, *probeListBuf = nullptr;
+    ID3D11ShaderResourceView *probeSrv = nullptr, *probeCellSrv = nullptr, *probeListSrv = nullptr;
+    XMFLOAT4 probeGrid{};
+    int probeGridSize[4] = {};
     ProbeCubes probeCubes;
     ID3D11SamplerState *sWrap = nullptr, *sCmp = nullptr;
     ID3D11RasterizerState *rsBack = nullptr, *rsNone = nullptr, *rsFront = nullptr, *rsShadow = nullptr,

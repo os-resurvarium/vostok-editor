@@ -7,8 +7,8 @@
 #include "render/models.h"
 #include <charconv>
 
-// Change the number when the line format changes: a file with another first line is rebuilt.
-static const char* kCacheHeader = "# Vostok Editor asset index 4";
+// Change the number when the line format or what it caches changes: a file with another first line is rebuilt.
+static const char* kCacheHeader = "# Vostok Editor asset index 5";
 // Deadline checks: every kWalkSlice archive files, every kSortSlice cache lines or assets.
 static const int kWalkSlice = 512;
 static const int kSortSlice = 64;

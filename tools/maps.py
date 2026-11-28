@@ -159,7 +159,6 @@ def add_map(game069, game047, new_project, template_project=None, log=print):
     # Load the weather's template environment and 0.47's environments of this map (weather and day), if any.
     template = first_env(bc.load(read_one(game069, f'projects/{template_project}/client_project')))
     port = probes.Port(index('069', game069), index('047', game047), level, weather, rest, log)
-    port.add = ADD_PROBES
     old_env = first_env(port.w47) if port.w47 is not None else None
     old_day = first_env(port.day47) if port.day47 is not None else None
     sun_tint_node = first_env(bc.load(read_one(game069, 'projects/login_scene/rain_default/client_project'))).child(
@@ -238,9 +237,6 @@ def translate_env(env, day69, day47, w47, sun_tint_node):
             set_all(env, 'sky_intensity', num(day69.child('sky_intensity')) / (sun * probes.RAIN_EXPOSED))
 
     # Shadows and clouds: 0.47's values are taken as they are.
-    radius = w47.child('sun_shadow_filter_radius')
-    if radius is not None and num(radius) and num(radius) > 0:
-        set_shadow_radius(env, num(radius))
     shadow_transparency = w47.child('sun_shadow_transparency')
     if shadow_transparency is not None and env.child('sun_shadow_transparency') is not None:
         set_all(env, 'sun_shadow_transparency', num(shadow_transparency))
@@ -281,24 +277,6 @@ def translate_env(env, day69, day47, w47, sun_tint_node):
         probes.set_vec(tint_node, ratio3(w47.child('sun_color'), day47.child('sun_color')) + [1.0])
 
 
-SHADOW_RADIUS_UNIT = 0.001  # shadow_mask.hlsl STYLE_047_RADIUS_UNIT
-
-
-def set_shadow_radius(env, radius):
-    """Passes 0.47's sun shadow filter radius to shadow_mask.hlsl, hidden in the wind direction's y component."""
-    # The shader gets it through the per-frame m_wind_direction_strength: wind_direction.y = radius x unit x |xz|.
-    # y is 0 in every map, and the ratio survives the normalisation.
-    for candidate in env.walk():
-        if candidate.name == b'wind_direction' and candidate.kind() in (0x70, 0x80):
-            vector = list(probes.vec(candidate))
-            horizontal = (vector[0] ** 2 + vector[2] ** 2) ** 0.5
-            if horizontal == 0:
-                vector[0], horizontal = 0.01, 0.01
-            vector[1] = radius * SHADOW_RADIUS_UNIT * horizontal
-            probes.set_vec(candidate, vector)
-
-
-ADD_PROBES = False  # build.py --add-probes
 _INDEX = {}
 
 

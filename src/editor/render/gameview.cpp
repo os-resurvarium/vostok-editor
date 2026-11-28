@@ -30,13 +30,15 @@ static void gv_camera(const Renderer& renderer, XMFLOAT3& position, float& yaw, 
         pitch = renderer.gameView.pitch;
     }
 }
-// Degrees; read once from the test copy's user.cfg unless set in the window.
+// Degrees; read once from the play test's user.cfg unless set in the window. Headless runs keep the default, so
+// their pictures do not depend on this PC's game settings.
 static float gv_fov_h(Settings& settings, Renderer& renderer) {
     if (renderer.gameView.fovH <= 0) {
         renderer.gameView.fovH = 96.5f;  // user.cfg fov 115.56 measured as 96.5 horizontal
-        if (settings.wsOpen >= 0) {
+        if (settings.wsOpen >= 0 && !settings.headless) {
+            // The profile must match PROFILE_NAME in tools/playtest.py.
             fs::path cfg = fs::path(_wgetenv(L"LOCALAPPDATA") ? _wgetenv(L"LOCALAPPDATA") : L".") /
-                           L"Survarium-047look" / L"user.cfg";
+                           L"Survarium-Vostok-playtest" / L"user.cfg";
             if (FILE* file = _wfopen(cfg.c_str(), L"rb")) {
                 char line[256];
                 while (fgets(line, sizeof line, file)) {
@@ -281,21 +283,14 @@ static bool gv_pixel_shader(Renderer& renderer, const std::string& src, const ch
     blob->Release();
     return true;
 }
-// The tone mapping shader's source: the bake's version (workspace, else the repository), else the plain 0.69 one,
-// else the copy compiled into the exe; look: it is the bake's (with the 0.47 look). Empty when there is none.
-static std::string tone_mapping_source(Settings& settings, bool& look, fs::path& shaderPath) {
-    fs::path baked = settings.wsOpen >= 0
-                         ? ws_data(settings, settings.workspaces[settings.wsOpen]) / "tone_mapping_baked.hlsl"
-                         : fs::path();
-    if (baked.empty() || !fs::exists(baked))
-        baked = settings.root / "work" / "tone_mapping_baked.hlsl";  // the repository's bake output
-    fs::path plain = settings.root / "tools" / "shaders" / "tone_mapping.hlsl";
-    look = !baked.empty() && fs::exists(baked);
-    shaderPath = look ? baked : plain;
+// The tone mapping shader's source: the repository's reconstruction of the game's own pass, else the copy compiled
+// into the exe (a package). Empty when there is none.
+static std::string tone_mapping_source(Settings& settings, fs::path& shaderPath) {
+    shaderPath = settings.root / "tools" / "shaders" / "tone_mapping.hlsl";
     std::ifstream in(shaderPath, std::ios::binary);
     std::string src((std::istreambuf_iterator<char>(in)), {});
-    if (src.empty() && !look)
-        src = kEmbeddedToneMapping;  // a package: the shader is compiled into the exe
+    if (src.empty())
+        src = kEmbeddedToneMapping;
     return src;
 }
 // Once; false if a shader is missing or fails.
@@ -314,20 +309,17 @@ static bool gv_shaders(Settings& settings, Renderer& renderer) {
         return false;
 
     // The tone mapping shader, for a plain target (the Game view window) and for an sRGB one (the 3D view).
-    bool look = false;
     fs::path shaderPath;
-    std::string src = tone_mapping_source(settings, look, shaderPath);
+    std::string src = tone_mapping_source(settings, shaderPath);
     if (src.empty()) {
         renderer.gameView.error = "no tone mapping shader (" + shaderPath.u8string() + ")";
         return false;
     }
-    D3D_SHADER_MACRO defs[] = {
-        {"BLOOM", "1"}, {"COLOR_GRADING", "1"}, {look ? "STYLE_047" : "STYLE_047_UNUSED", "1"}, {nullptr, nullptr}};
+    D3D_SHADER_MACRO defs[] = {{"BLOOM", "1"}, {"COLOR_GRADING", "1"}, {nullptr, nullptr}};
     if (!gv_pixel_shader(renderer, src, "tone_mapping", "main", defs, &renderer.gameView.tmPs) ||
         !gv_pixel_shader(renderer, src + kSrgbTarget, "tone_mapping", "main_srgb", defs, &renderer.gameView.tmSrgbPs))
         return false;
-    renderer.gameView.source =
-        look ? "the bake's final pass (0.69 + 0.47 look)" : "0.69 tone mapping (no bake yet: no 0.47 LUT)";
+    renderer.gameView.source = "the game's tone mapping";
 
     auto cb = [&renderer](UINT byteSize, ID3D11Buffer** out) {
         D3D11_BUFFER_DESC desc{byteSize, D3D11_USAGE_DYNAMIC, D3D11_BIND_CONSTANT_BUFFER, D3D11_CPU_ACCESS_WRITE, 0, 0};
@@ -357,8 +349,8 @@ static void release_game_image(GameImage& image) {
     release(image.stage[0]);
     release(image.stage[1]);
 }
-// mips: a full mip chain (the HDR image).
-static void color_target(const Renderer& renderer, int width, int height, DXGI_FORMAT format, bool mips,
+// mips: a full mip chain (the HDR image). False when Direct3D could not make one of the three.
+static bool color_target(const Renderer& renderer, int width, int height, DXGI_FORMAT format, bool mips,
                          ID3D11Texture2D** texture, ID3D11RenderTargetView** rtv, ID3D11ShaderResourceView** srv) {
     D3D11_TEXTURE2D_DESC desc{(UINT)width,
                               (UINT)height,
@@ -370,45 +362,73 @@ static void color_target(const Renderer& renderer, int width, int height, DXGI_F
                               D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE,
                               0,
                               mips ? (UINT)D3D11_RESOURCE_MISC_GENERATE_MIPS : 0u};
-    renderer.dev->CreateTexture2D(&desc, nullptr, texture);
-    renderer.dev->CreateShaderResourceView(*texture, nullptr, srv);
+    if (FAILED(renderer.dev->CreateTexture2D(&desc, nullptr, texture)) ||
+        FAILED(renderer.dev->CreateShaderResourceView(*texture, nullptr, srv)))
+        return false;
     D3D11_RENDER_TARGET_VIEW_DESC viewDesc{};
     viewDesc.Format = format;
     viewDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
-    renderer.dev->CreateRenderTargetView(*texture, &viewDesc, rtv);
+    return SUCCEEDED(renderer.dev->CreateRenderTargetView(*texture, &viewDesc, rtv));
 }
-// Again only when the size changes; true when it made new ones.
+// Again only when the size changes; false when Direct3D could not make them (the image is then left empty).
 static bool game_image_targets(const Renderer& renderer, GameImage& image, int width, int height) {
     if (image.width == width && image.height == height && image.hdr)
-        return false;
+        return true;
     release_game_image(image);
     image.width = width;
     image.height = height;
     image.mips = 1;
     for (int mipSize = std::max(width, height); mipSize > 1; mipSize >>= 1)
         image.mips++;
-    color_target(renderer, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT, true, &image.hdr, &image.hdrRtv,
-                 &image.hdrSrv);
-    color_target(renderer, std::max(1, width / 2), std::max(1, height / 2), DXGI_FORMAT_R16G16B16A16_FLOAT, false,
-                 &image.bloom, &image.bloomRtv, &image.bloomSrv);
+    image.copies = 0;
     // Two 1 x 1 staging textures: the average brightness is read back one frame later.
     D3D11_TEXTURE2D_DESC sd{
         1, 1, 1, 1, DXGI_FORMAT_R16G16B16A16_FLOAT, {1, 0}, D3D11_USAGE_STAGING, 0, D3D11_CPU_ACCESS_READ, 0};
-    renderer.dev->CreateTexture2D(&sd, nullptr, &image.stage[0]);
-    renderer.dev->CreateTexture2D(&sd, nullptr, &image.stage[1]);
-    return true;
+    bool made = color_target(renderer, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT, true, &image.hdr, &image.hdrRtv,
+                             &image.hdrSrv) &&
+                color_target(renderer, std::max(1, width / 2), std::max(1, height / 2), DXGI_FORMAT_R16G16B16A16_FLOAT,
+                             false, &image.bloom, &image.bloomRtv, &image.bloomSrv) &&
+                SUCCEEDED(renderer.dev->CreateTexture2D(&sd, nullptr, &image.stage[0])) &&
+                SUCCEEDED(renderer.dev->CreateTexture2D(&sd, nullptr, &image.stage[1]));
+    if (!made)
+        release_game_image(image);
+    return made;
 }
-// The window's image, depth and final 8-bit picture (again only when the size changes).
-static void gv_targets(Renderer& renderer, int width, int height) {
-    if (!game_image_targets(renderer, renderer.gameView.image, width, height))
+// The window's image, depth and final 8-bit picture (again only when the size changes); false when Direct3D could
+// not make them.
+static bool gv_targets(Renderer& renderer, int width, int height) {
+    GameView& view = renderer.gameView;
+    if (view.out && view.image.hdr && view.image.width == width && view.image.height == height)
+        return true;
+    release(view.outRtv);
+    release(view.outSrv);
+    release(view.out);
+    release_scene_depth(view.depth);
+    view.depth = create_scene_depth(renderer, (UINT)width, (UINT)height);
+    bool made =
+        game_image_targets(renderer, view.image, width, height) && view.depth.dsv &&
+        color_target(renderer, width, height, DXGI_FORMAT_R8G8B8A8_UNORM, false, &view.out, &view.outRtv, &view.outSrv);
+    if (made) {
+        view.error.clear();
+        return true;
+    }
+    release(view.outRtv);
+    release(view.outSrv);
+    release(view.out);
+    view.error =
+        "could not make the game view's " + std::to_string(width) + " x " + std::to_string(height) + " targets";
+    return false;
+}
+// The size the window asked for (wantWidth), with its targets made now: before the UI puts the picture into this
+// frame's draw list, so the frame's gv_render never releases a picture that list still holds.
+void gv_resize(Renderer& renderer) {
+    GameView& view = renderer.gameView;
+    if (!view.wantWidth)
         return;
-    release(renderer.gameView.outRtv);
-    release(renderer.gameView.outSrv);
-    release(renderer.gameView.out);
-    release_scene_depth(renderer.gameView.depth);
-    renderer.gameView.depth = create_scene_depth(renderer, (UINT)width, (UINT)height);
-    color_target(renderer, width, height, DXGI_FORMAT_R8G8B8A8_UNORM, false, &renderer.gameView.out,
-                 &renderer.gameView.outRtv, &renderer.gameView.outSrv);
+    view.width = view.wantWidth;
+    view.height = view.wantWidth * 9 / 16;
+    view.wantWidth = 0;
+    view.ok = gv_targets(renderer, view.width, view.height);
 }
 float half_to_float(uint16_t value) {
     return PackedVector::XMConvertHalfToFloat(value);
@@ -460,9 +480,13 @@ static void gv_read_exposure(Project& project, Renderer& renderer, GameImage& im
     renderer.ctx->OMSetRenderTargets(1, &none, nullptr);
     renderer.ctx->GenerateMips(image.hdrSrv);
     renderer.ctx->CopySubresourceRegion(image.stage[image.stageN], 0, 0, 0, 0, image.hdr, image.mips - 1, nullptr);
+    image.copies++;
     ID3D11Texture2D* rd = image.stage[blocking ? image.stageN : image.stageN ^ 1];
+    // The other staging texture holds a copy only from the second frame on: before that it is undefined.
+    bool written = blocking || image.copies > 1;
     D3D11_MAPPED_SUBRESOURCE mapped;
-    if (SUCCEEDED(renderer.ctx->Map(rd, 0, D3D11_MAP_READ, blocking ? 0 : D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped))) {
+    if (written &&
+        SUCCEEDED(renderer.ctx->Map(rd, 0, D3D11_MAP_READ, blocking ? 0 : D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped))) {
         uint16_t* halves = (uint16_t*)mapped.pData;
         float luminance = 0.2126f * half_to_float(halves[0]) + 0.7152f * half_to_float(halves[1]) +
                           0.0722f * half_to_float(halves[2]);
@@ -546,9 +570,9 @@ static void gv_tone_map(Project& project, const Renderer& renderer, const GameIm
 // blocking: read the average brightness now instead of one frame later.
 void gv_render(Editor& editor, Renderer& renderer, UiState& ui, float dt, bool blocking) {
     renderer.gameView.ok = false;
-    if (!editor.project.loaded || !gv_shaders(editor.settings, renderer))
+    if (!editor.project.loaded || !gv_shaders(editor.settings, renderer) ||
+        !gv_targets(renderer, renderer.gameView.width, renderer.gameView.height))
         return;
-    gv_targets(renderer, renderer.gameView.width, renderer.gameView.height);
     atm_update(editor.project, editor.vfs, renderer);
     gv_scene(editor, renderer, ui);
     gv_read_exposure(editor.project, renderer, renderer.gameView.image, dt, blocking);
@@ -566,11 +590,11 @@ bool game_look_on(const Renderer& renderer) {
            !renderer.heightPass && !renderer.drawingGameView;
 }
 // Starts a "Lit (game)" frame of the 3D view: the image's targets, the atmosphere, the exposure; returns the HDR target
-// the scene draws into, or nullptr when the game's shaders are missing (the view then draws as "Lit").
+// the scene draws into, or nullptr without the game's shaders or the targets (the view then draws as "Lit").
 ID3D11RenderTargetView* game_look_begin(Editor& editor, Renderer& renderer, UINT width, UINT height) {
-    if (!gv_shaders(editor.settings, renderer))
+    if (!gv_shaders(editor.settings, renderer) ||
+        !game_image_targets(renderer, renderer.viewImage, (int)width, (int)height))
         return nullptr;
-    game_image_targets(renderer, renderer.viewImage, (int)width, (int)height);
     atm_update(editor.project, editor.vfs, renderer);
     if (!renderer.view.autoEv)
         renderer.viewImage.ev = renderer.view.ev;  // the Lighting panel's EV, in the game's units here

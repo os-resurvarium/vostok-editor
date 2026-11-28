@@ -5,6 +5,7 @@
 #include "project/autosave.h"
 #include "project/project.h"
 #include "project/workspace.h"
+#include "render/d3d_debug.h"
 #include "render/device.h"
 #include "render/gameview.h"
 #include "render/renderer.h"
@@ -61,30 +62,35 @@ static bool pump_messages() {
     return !quit;
 }
 
-static void apply_resize(Renderer& renderer) {
-    if (renderer.resizeW && renderer.resizeH) {
-        release_targets(renderer);
-        renderer.swap->ResizeBuffers(0, renderer.resizeW, renderer.resizeH, DXGI_FORMAT_UNKNOWN, 0);
+// ResizeBuffers fails while anything holds the back buffer, a view bound since the last frame included.
+static void apply_resize(Editor& editor, Renderer& renderer) {
+    if (!renderer.resizeW || !renderer.resizeH)
+        return;
+    renderer.ctx->OMSetRenderTargets(0, nullptr, nullptr);
+    release_targets(renderer);
+    HRESULT result = renderer.swap->ResizeBuffers(0, renderer.resizeW, renderer.resizeH, DXGI_FORMAT_UNKNOWN, 0);
+    if (SUCCEEDED(result)) {
         renderer.width = renderer.resizeW;
         renderer.height = renderer.resizeH;
-        renderer.resizeW = renderer.resizeH = 0;
-        create_targets(renderer);
+    } else {
+        char line[96];
+        snprintf(line, sizeof line, "window resize failed (ResizeBuffers 0x%08lx): the picture keeps its size",
+                 (unsigned long)result);
+        logln(editor.log, line);
     }
+    renderer.resizeW = renderer.resizeH = 0;
+    if (!create_targets(renderer))
+        logln(editor.log, "no back buffer views after a resize: nothing is drawn until the next one");
 }
 
 // Job callbacks run here, on the UI thread.
-static void finish_job(Editor& editor, Renderer& renderer) {
+static void finish_job(Editor& editor) {
     job_watchdog(editor.jobs);
     if (editor.jobs.done.exchange(false) && editor.jobs.then) {
         auto callback = editor.jobs.then;
         editor.jobs.then = nullptr;
         callback(editor.jobs.code);
     }
-    if (renderer.gameView.wantWidth) {
-        renderer.gameView.width = renderer.gameView.wantWidth;
-        renderer.gameView.height = renderer.gameView.wantWidth * 9 / 16;
-        renderer.gameView.wantWidth = 0;
-    }  // game view size: nothing draws it now
 }
 
 static void draw_frame(Editor& editor, Renderer& renderer, UiState& ui, float dt) {
@@ -107,14 +113,17 @@ static void draw_frame(Editor& editor, Renderer& renderer, UiState& ui, float dt
         float clearColor[4] = {empty.x, empty.y, empty.z, 1};
         renderer.ctx->ClearRenderTargetView(renderer.rtv, clearColor);
     }
+    d3d_debug_drain();
     if (editor.project.loaded && renderer.gameView.shown) {
         XMFLOAT4X4 viewProjection = renderer.viewProj;
         gv_render(editor, renderer, ui, dt);
         renderer.viewProj = viewProjection;
+        d3d_debug_drain();  // the messages of the game view's frame reach the log before the next step
     }  // picking keeps the main view
     renderer.ctx->OMSetRenderTargets(1, &renderer.rtv, nullptr);
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
     renderer.swap->Present(1, 0);
+    d3d_debug_drain();
     std::string title = "Vostok Editor - " +
                         (editor.settings.wsOpen >= 0 ? editor.settings.workspaces[editor.settings.wsOpen].name + " - "
                                                      : std::string()) +
@@ -129,14 +138,16 @@ int run_editor(Editor& editor, Renderer& renderer, UiState& ui) {
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&last);
     while (pump_messages()) {
-        apply_resize(renderer);
+        apply_resize(editor, renderer);
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
         float dt = std::min(0.1f, (float)(now.QuadPart - last.QuadPart) / freq.QuadPart);
         last = now;
-        finish_job(editor, renderer);
+        finish_job(editor);
         follow_background_tasks(editor, renderer, ui.browser.shown);
-        draw_frame(editor, renderer, ui, dt);
+        gv_resize(renderer);
+        if (renderer.rtv)
+            draw_frame(editor, renderer, ui, dt);
         autosave_tick(editor);
     }
     session_end(editor.settings);

@@ -59,7 +59,6 @@ static void ws_add(Settings& settings, const Renderer& renderer, UiState& ui) {
     }
     Workspace workspace;
     workspace.game = gameFolder;
-    workspace.bakeArgs = "--env min_auto_exposure_value=11 --env max_auto_exposure_value=11";
     fs::path gamePath = fs::u8path(gameFolder);
     workspace.name =
         (gamePath.filename() == "game" ? gamePath.parent_path().filename() : gamePath.filename()).u8string();
@@ -101,11 +100,11 @@ static void ws_settings(Settings& settings, const Renderer& renderer, const UiSt
     ImGui::SetNextItemWidth(theme::px(300));
     changed |= ImGui::InputText("name", &workspace.name);
     ws_path_row(window, "game folder", workspace.game, true, nullptr, 1, changed);
-    ws_path_row(window, "0.47 reference", workspace.reference, true,
-                "a 0.47 game folder: meshes from 0.47, evening / rain variants, the colour grading Bake applies "
-                "(optional)",
+    ws_path_row(window, "0.47 folder", workspace.reference, true,
+                "optional: a 0.47b2 game folder for Tools > Port map, evening / rain variants and Meshes from 0.47. "
+                "Editing, Bake and Play never need it",
                 2, changed);
-    if (ImGui::BeginCombo("##ref", "use another game folder as reference")) {
+    if (ImGui::BeginCombo("##ref", "use another game folder")) {
         for (auto& other : settings.workspaces)
             if (&other != &workspace && ImGui::Selectable(other.name.c_str())) {
                 workspace.reference = other.game;
@@ -120,11 +119,6 @@ static void ws_settings(Settings& settings, const Renderer& renderer, const UiSt
     ws_path_row(window, "project data", workspace.data, true,
                 ("edits and caches; empty = " + ws_data(settings, Workspace{workspace.name}).u8string()).c_str(), 4,
                 changed);
-    ImGui::SetNextItemWidth(-140);
-    changed |= ImGui::InputText("bake options", &workspace.bakeArgs);
-    ImGui::TextDisabled("build.py arguments, e.g. --env min_auto_exposure_value=11");
-    ws_path_row(window, "checksum table", workspace.checksums, false,
-                "test server's map_checksums.json to update on bake (optional)", 5, changed);
     ImGui::EndDisabled();
     if (ui.editWorkspace == settings.wsOpen)
         ImGui::TextDisabled("This game folder is open: switch to another one to change its paths.");

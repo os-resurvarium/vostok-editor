@@ -359,8 +359,10 @@ def reference_of(project):
     return f'{level}/{"_".join(parts)}'
 
 
-def port(game69, game47, source, new_name=None, reference=None, log=print):
+def port(game69, game47, source, new_name=None, reference=None, log=print, weather047=False):
     """Ports the 0.47 project `source`; returns the new project's files {archive path: bytes}."""
+    # The environment is the 0.69 reference's; weather047 (an explicit choice) translates it by 0.47's ratios and
+    # takes 0.47's sun position.
     # Load the source and pick the 0.69 reference project (same map) to take 0.69 objects and lighting from.
     i69, i47 = maps.index('069', game69), maps.index('047', game47)
     new_name = new_name or source
@@ -613,23 +615,23 @@ def port(game69, game47, source, new_name=None, reference=None, log=print):
         if name == 'damage_zones':
             lst.value += zones
 
-    # environment: the reference's, x 0.47 source / reference ratios
+    # environment: the reference's, with weather047 x 0.47 source / reference ratios
     ref_env = maps.first_env(ref69)
     sun_tint = maps.first_env(bc.load(read_one(game69, 'projects/login_scene/rain_default/client_project'))).child(
         'sun_tint'
     )
     for arr, slot in maps.env_slots(out):
         env = ref_env.copy()
-        if ref47 is not None:
+        if weather047 and ref47 is not None:
             maps.translate_env(env, ref_env, maps.first_env(ref47), src_env, sun_tint)
-        for name in maps.SUN_FROM_047:
+        for name in maps.SUN_FROM_047 if weather047 else ():
             source_node = src_env.child(name)
             if source_node is not None and source_node.kind() in (0x10, 0x20):
                 maps.set_all(env, name, num(source_node))
         arr.value[slot] = env
     rep.counts[
         'environment: 0.69 reference translated by 0.47 ratios'
-        if ref47 is not None
+        if weather047 and ref47 is not None
         else 'environment: 0.69 reference as is'
     ] += 1
 
@@ -785,6 +787,7 @@ def main():
     parser.add_argument('--reference')
     parser.add_argument('--overlay')
     parser.add_argument('--cache')
+    parser.add_argument('--weather047', action='store_true', help="the 0.47 map's weather instead of the 0.69 map's")
     parser.add_argument('--verify', action='store_true')
     parser.add_argument('--list', action='store_true', help='source projects the target lacks')
     options = parser.parse_args()
@@ -805,7 +808,9 @@ def main():
         return
     if not (options.source and options.overlay):
         parser.error('--source and --overlay are needed (or --verify / --list)')
-    files = port(options.game, options.game047, options.source, options.new, options.reference)
+    files = port(
+        options.game, options.game047, options.source, options.new, options.reference, weather047=options.weather047
+    )
     for file_path, file_bytes in files.items():
         dst = os.path.join(options.overlay, *file_path.split('/'))
         os.makedirs(os.path.dirname(dst), exist_ok=True)

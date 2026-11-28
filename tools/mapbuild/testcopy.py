@@ -205,7 +205,7 @@ class TestCopyTarget(DeliveryTarget):
     def write(self, build, progress):
         """Stages the archives, numbered after the game's own; keeps the checksums for the table."""
         staged_game = os.path.dirname(self.staging.path("game", "archives"))
-        self.archive_lines = write.write_archives(staged_game, self.highest_number + 1, build.archive_files(), progress)
+        self.archive_lines = write.write_archives(staged_game, self.highest_number + 1, build.files, progress)
         self.checksums = {
             (project_name.replace("/", "_") if build.tag == "047" else project_name): f"{value:x}"
             for project_name, value in build.checksums.items()

@@ -31,7 +31,7 @@ class ArchiveFolderTarget(DeliveryTarget):
 
     def write(self, build, progress):
         """Stages the archives."""
-        self.lines = write.write_archives(self.staging.folder, self.first_number, build.archive_files(), progress)
+        self.lines = write.write_archives(self.staging.folder, self.first_number, build.files, progress)
 
     def commit(self, progress):
         """Moves the archives into the folder and prints their sizes."""

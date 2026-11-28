@@ -1,7 +1,8 @@
 """Bake: builds a playable test copy of the game that holds the editor's saved files."""
 
-# Usage: python bake.py --game DIR --overlay DIR (--install COPY [--existing] | --archives DIR) [--cache DIR]
+# Usage: python bake.py --game DIR --overlay DIR (--install COPY [--existing] [--quick] | --archives DIR) [--cache DIR]
 #        [--stdin-control]  (a line "cancel" on standard input cancels; the test copy stays as it was)
+# --quick (the editor's bakes): a test copy that has its survarium.exe keeps its program files and exe.
 
 import argparse
 import os
@@ -21,6 +22,7 @@ def main():
     target_group.add_argument("--archives")
     parser.add_argument("--cache")
     parser.add_argument("--existing", action="store_true")
+    parser.add_argument("--quick", action="store_true")
     parser.add_argument("--stdin-control", action="store_true")
     arguments = parser.parse_args()
     game_folder = os.path.abspath(arguments.game)
@@ -29,7 +31,7 @@ def main():
     if arguments.archives:
         target = archivefolder.ArchiveFolderTarget(game_folder, out_folder)
     else:
-        target = testcopy.TestCopyTarget(game_folder, out_folder, cache_folder, arguments.existing)
+        target = testcopy.TestCopyTarget(game_folder, out_folder, cache_folder, arguments.existing, arguments.quick)
     cancel = model.cancel_from_stdin() if arguments.stdin_control else None
     pipeline.run(arguments.overlay, game_folder, target, cache_folder, cancel=cancel)
 

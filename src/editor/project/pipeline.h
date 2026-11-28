@@ -21,7 +21,8 @@ struct Jobs {
 constexpr int kExitCancelled = 3;
 constexpr double kStopGraceSeconds = 10;
 
-void run_cli(Settings& settings, Log& log, Jobs& jobs, Tasks& tasks, const std::string& args, const char* kind,
+// False when the tool did not start (the status line, or a failed task, says why).
+bool run_cli(Settings& settings, Log& log, Jobs& jobs, Tasks& tasks, const std::string& args, const char* kind,
              const std::string& name, std::function<void(int)> then);
 void stop_job(Jobs& jobs, Tasks& tasks, const char* word);
 void job_watchdog(Jobs& jobs);

@@ -1,9 +1,7 @@
-// The 0.69d final post-process, reconstructed from its bytecode and recompiled with the same compiler
-// (d3dcompiler_43); build.py checks that the STYLE_047 == 0 build gives the shipped instructions for all 12 variants.
+// The 0.69d final post-process, reconstructed from its bytecode; compiled with the same compiler (d3dcompiler_43) it
+// gave the shipped instructions of all 12 variants. The editor's game view runs it.
 // Variant name digits, left to right: unused (byte-identical copies), COLOR_GRADING, DEBUG_CURVE, LENS_DIRT (only
 // with BLOOM), BLOOM.
-// STYLE_047 == 1 adds 0.47b2's final pass: blueshift, the per-level 16^3 colour grading LUT (applied in sRGB) and its
-// vignette; STYLE_047_CURVE == 1 also swaps 0.69's filmic curve for 0.47's exponential one.
 
 cbuffer per_material_constants : register(b4)
 {
@@ -45,14 +43,6 @@ Texture2D t_scene_luminance : register(t0);
 Texture2D t_bloom_d2 : register(t2);
 Texture2D t_lens_dirt : register(t3);
 
-#ifndef STYLE_047
-#define STYLE_047 0
-#endif
-#if STYLE_047
-#include "bake_params.h"     // written by build.py: LUT (icb), blueshift, vignette power, switches
-#endif
-#define STYLE_047_MIX 1
-
 float3 grade(float3 c, float lum, float3 sat, float3 contrast, float3 gamma, float3 gain, float offset)
 {
 	c = max(sat * (c - lum) + lum, 0) * 5.555555;
@@ -75,9 +65,6 @@ float4 main(float4 position : SV_Position, float2 texcoord : TEXCOORD) : SV_Targ
 	float2 v = centered * m_material_parameters_14.w;
 	float vignette = 1 / (dot(v, v) + 1);
 	vignette *= vignette;
-#if STYLE_047 && STYLE_047_VIGNETTE
-	vignette = 1;
-#endif
 
 	float4 n = frac(sin(frac(m_view_frustum_corner_time.w) * float4(6.385596, 10.034508, 11.858964, 15.507876) + dot(uv, float2(12.9898, 78.233))) * 43758.546875);
 	float noise = frac(dot(n, float4(456.109985, 894.349487, 116.449997, 47.5648)));
@@ -95,7 +82,7 @@ float4 main(float4 position : SV_Position, float2 texcoord : TEXCOORD) : SV_Targ
 #endif
 #endif
 
-#if defined(COLOR_GRADING) && !(STYLE_047 && STYLE_047_DROP_069_GRADING)
+#ifdef COLOR_GRADING
 	[branch] if (m_material_parameters_12.w > 0.5)
 		color = float3(dot(m_material_parameters_3.xyz, color), dot(m_material_parameters_4.xyz, color), dot(m_material_parameters_5.xyz, color));
 	if (m_material_parameters_13.w > 0.5) {
@@ -127,18 +114,8 @@ float4 main(float4 position : SV_Position, float2 texcoord : TEXCOORD) : SV_Targ
 	else
 #endif
 	{
-#if STYLE_047 && STYLE_047_CURVE
-		result = style_047_curve(color);
-#else
 		result = pow(color, m_material_parameters_0.x) / (pow(color, m_material_parameters_0.y) * m_material_parameters_0.z + m_material_parameters_0.w);
-#endif
-#if STYLE_047
-		result = lerp(result, style_047_display(result, uv), STYLE_047_MIX);
-#endif
 		result = max(pow(abs(result), 1 / (m_foreground_view_frustum_corner_gamma_correction_factor.w * 2.4)) * 1.055 - 0.055, 0);
-#if STYLE_047
-		result = lerp(result, style_047_lut(result, uv), STYLE_047_MIX);
-#endif
 		result += noise * 0.003922;
 	}
 	return float4(m_material_parameters_16.x > 0 ? m_material_parameters_16.x * (1 - result) + result : result, 0);

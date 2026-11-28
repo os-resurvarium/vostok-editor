@@ -59,13 +59,6 @@ class MapBuild:
     maps: dict = dataclasses.field(default_factory=dict)  # project -> metadata.MapInfo
     findings: list = dataclasses.field(default_factory=list)  # Finding, in the order the stages found them
     checksums: dict = dataclasses.field(default_factory=dict)  # project -> collision checksum (int)
-    # Game files the build changes besides its maps (build.py's 0.47 look). The build's own files override them; only
-    # write packs them, the other stages see them as part of the game the maps are baked onto.
-    base: dict = dataclasses.field(default_factory=dict)  # archive path -> bytes
-
-    def archive_files(self):
-        """Everything that goes into the archives: the base, overridden by the build's own files."""
-        return {**self.base, **self.files}
 
     def projects(self):
         """The map projects (client_project files) among the files, sorted: [(project, archive path)]."""

@@ -1,17 +1,16 @@
-"""Command line for the compiled map editor (Vostok Editor): the steps it leaves to the Python pipeline.
+"""Vostok Editor's helper commands: the optional 0.47 tools (port maps, weather variants) and apply-tuning.
 
     python -I cli.py [paths] variants                  # evening / rain variants not built yet: "variant <project>"
     python -I cli.py [paths] variant level_01/rain_tdm # build one into the overlay (maps.py; needs --game047)
     python -I cli.py [paths] portlist                  # maps the 0.47 folder has and the game lacks: "source <project>"
     python -I cli.py [paths] port level_08/day_tdm_v2 [NEW_NAME]   # port one into the overlay (portmap.py)
+    python -I cli.py [paths] port level_08/day_tdm_v2 [NEW_NAME] --weather047   # ... with 0.47's weather
     python -I cli.py [paths] verify                    # the converters against what both versions ship
     python -I cli.py [paths] apply-tuning FILE.json            # an in-game editor tuning file -> the map's environment
-    python -I cli.py [paths] bake level_01/rain_tdm [-- build.py arguments]
-                                                       # checksum note + build.py (look + map build pipeline)
 paths (the editor passes all of them; --game defaults to Steam's Survarium, --overlay to map_project.py's):
     --game DIR       0.69 game folder (resources.NN.db), only read      --game047 DIR   0.47 game folder, only read
-    --overlay DIR    edited files (the editor saves client_project here)  --cache DIR     archive index cache + build output
-    --install DIR    the test copy bake writes                            --checksums F   test server checksum table (optional)
+    --overlay DIR    edited files (the editor saves client_project here)  --cache DIR     archive index cache
+Bake is bake.py's: it builds the overlay as it is.
 """
 
 import argparse
@@ -25,12 +24,10 @@ import map_project
 
 def main(argv):
     """Runs one command; returns the process exit code."""
-    # The arguments after -- go on to build.py (bake command).
-    extra = argv[argv.index('--') + 1 :] if '--' in argv else []
-    argv = argv[: argv.index('--')] if '--' in argv else argv
     parser = argparse.ArgumentParser(add_help=False)
-    for key in ('--game', '--game047', '--overlay', '--cache', '--install', '--checksums'):
+    for key in ('--game', '--game047', '--overlay', '--cache'):
         parser.add_argument(key)
+    parser.add_argument('--weather047', action='store_true')
     parser.add_argument('command', nargs='?')
     parser.add_argument('project', nargs='?')
     parser.add_argument('target', nargs='?')
@@ -41,8 +38,6 @@ def main(argv):
         map_project.GAME047 = args.game047 or None
     if args.overlay:
         map_project.OVERLAY = args.overlay
-    if args.checksums is not None:
-        map_project.CHECKSUMS = args.checksums or None
     if args.cache:
         map_project.maps.resindex.CACHE = args.cache
     need047 = lambda: (
@@ -132,37 +127,15 @@ def main(argv):
             return 0
         if not args.project:
             sys.exit('port needs a source project')
-        files = portmap.port(map_project.GAME069, map_project.GAME047, args.project, args.target)
+        files = portmap.port(
+            map_project.GAME069, map_project.GAME047, args.project, args.target, weather047=args.weather047
+        )
         for path, data in files.items():
             dst = os.path.join(map_project.OVERLAY, *path.split('/'))
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             open(dst, 'wb').write(data)
         print(f'ported {args.project} -> {args.target or args.project}: {len(files)} files into {map_project.OVERLAY}')
         return 0
-    if args.command == 'bake' and args.project:
-        if not args.install:
-            sys.exit('bake needs the test copy folder (--install)')
-        map_project.BUILD_ARGS = []  # the editor's bake options come after --
-        map_project.BUILD_EXTRA = [
-            '--game',
-            map_project.GAME069,
-            '--game047',
-            map_project.GAME047 or '',
-            '--install',
-            args.install,
-            *extra,
-        ]
-        if args.cache:
-            map_project.BUILD_EXTRA += ['--cache', args.cache, '--out', args.cache]
-        map_project.open_project(args.project)
-        sys.stdout.flush()
-        result = map_project.bake(stream=True)
-        print(result['checksum'])
-        if result['collision_changed']:
-            print('collision changed: the map checksum is new')
-        cancelled = result['code'] == 3  # build.py's exit code for a cancel (mapbuild/model.py)
-        print('OK' if result['ok'] else 'CANCELLED' if cancelled else 'FAILED')
-        return result['code']
     print(__doc__)
     return 2
 

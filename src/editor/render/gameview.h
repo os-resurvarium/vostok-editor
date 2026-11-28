@@ -3,13 +3,14 @@
 #include "core/common.h"
 #include "render/device.h"
 
-// hdr has a full mip chain (its 1x1 mip is the average brightness); stage[] read it back in turns (stageN).
+// hdr has a full mip chain (its 1x1 mip is the average brightness); stage[] read it back in turns (stageN); copies:
+// how many times it was copied there since the targets were made.
 struct GameImage {
     ID3D11Texture2D *hdr = nullptr, *bloom = nullptr, *stage[2] = {};
     ID3D11RenderTargetView *hdrRtv = nullptr, *bloomRtv = nullptr;
     ID3D11ShaderResourceView *hdrSrv = nullptr, *bloomSrv = nullptr;
     int stageN = 0, width = 0, height = 0;
-    UINT mips = 1;
+    UINT mips = 1, copies = 0;
     float ev = 11;
 };
 
@@ -17,7 +18,7 @@ struct GameView {
     bool shown = false, follow = false, placed = false;
     XMFLOAT3 position{};
     float yaw = 0, pitch = 0;
-    // Degrees; 0: from the test copy's user.cfg (fov / 1.2, measured). wantWidth is applied at the next frame.
+    // Degrees; 0: from the test copy's user.cfg (fov / 1.2, measured). wantWidth is applied by gv_resize.
     float fovH = 0;
     int width = 640, height = 360, wantWidth = 0;
     // Overrides; 1 = the game's own units.
@@ -38,6 +39,8 @@ struct GameView {
 };
 
 void gv_place_here(Renderer& renderer);
+// Once a frame, before the UI draws.
+void gv_resize(Renderer& renderer);
 void gv_render(Editor& editor, Renderer& renderer, UiState& ui, float dt, bool blocking = false);
 void gv_lines(Settings& settings, Renderer& renderer);
 bool game_look_on(const Renderer& renderer);

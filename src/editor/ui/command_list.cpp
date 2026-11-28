@@ -126,10 +126,7 @@ static void add_file_commands(CommandRegistry& registry) {
                               [](CommandContext& context) { request_bake(context.editor, context.ui); }, map_idle));
     add_command(registry, command(
                               "file.play", "Save + bake + play in a local match", "File", ImGuiKey_F8,
-                              [](CommandContext& context) { request_play(context.editor, context.ui); },
-                              [](CommandContext& context) {
-                                  return map_idle(context) && play_available(context.editor.settings);
-                              }));
+                              [](CommandContext& context) { request_play(context.editor, context.ui); }, map_idle));
     add_command(registry,
                 command(
                     "file.cancel_bake", "Cancel the bake (the test copy stays as it was)", "File",
@@ -354,7 +351,7 @@ static void add_tool_commands(CommandRegistry& registry) {
         return tools_full(settings) && settings.wsOpen >= 0 && !settings.workspaces[settings.wsOpen].reference.empty();
     };
     add_command(registry, command(
-                              "tools.port", "Port map from the 0.47 reference...", "Tools", 0,
+                              "tools.port", "Port map from 0.47...", "Tools", 0,
                               [](CommandContext& context) { context.ui.showPort = true; }, hasReference));
     add_command(registry, command(
                               "tools.verify", "Verify converters (log)", "Tools", 0,

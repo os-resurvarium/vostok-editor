@@ -144,6 +144,26 @@ static std::string joined_stages(const Task& task) {
     return text;
 }
 
+// A bake that cannot start opens the Bake window with the reason and the fix; nothing starts.
+static void test_refusal(BakeTest& test) {
+    Editor& editor = test.editor;
+    UiState& ui = test.ui;
+    std::string python = editor.settings.python;
+    editor.settings.python = "no-such-python-vostok -3";
+    ui.showBake = false;
+    int lastTask = editor.jobs.task;
+    request_bake(editor, ui, true);
+    editor.settings.python = python;
+    // Without a map open the first reason is the missing map.
+    const char* expected = test.drawing ? "Python was not found" : "No map is open";
+    BakeFix fix = test.drawing ? BakeFix::GameFolders : BakeFix::OpenProject;
+    check(test, ui.showBake && ui.bakeRefusal.reason.find(expected) != std::string::npos && ui.bakeRefusal.fix == fix,
+          "a refused bake opens the Bake window with its reason: " + ui.bakeRefusal.reason);
+    check(test, !editor.jobs.running && editor.jobs.task == lastTask && !editor.playAfterBake,
+          "a refused bake starts nothing");
+    ui.bakeRefusal = {};
+    ui.showBake = false;
+}
 static void test_bake(BakeTest& test) {
     run_bake(test.editor, kMap);
     JobRun run = follow_job(test, nullptr);
@@ -333,8 +353,12 @@ static void picture_bake_window(BakeTest& test, const fs::path& out) {
         "Open the map in the editor and save it again, or delete this file from the overlay folder");
     draw_ui_frames(editor, test.renderer, test.ui, kTestWidth, kTestHeight);
     write_ui_picture(test.renderer, out.wstring() + L".failure.bmp", kTestWidth, kTestHeight);
-    test.ui.showBake = false;
     clear_tasks(editor.tasks);
+    test.ui.bakeRefusal = bake_refusal(BakeFacts{true, true, true, true, false, "", "python"}, true);
+    draw_ui_frames(editor, test.renderer, test.ui, kTestWidth, kTestHeight);
+    write_ui_picture(test.renderer, out.wstring() + L".refusal.bmp", kTestWidth, kTestHeight);
+    test.ui.bakeRefusal = {};
+    test.ui.showBake = false;
 }
 
 // The times vary from run to run, so they stay out of the report.
@@ -358,6 +382,7 @@ int cli_bake_test(Editor& editor, Renderer& renderer, UiState& ui, const CliArgs
     bool made = make_fake_game(test);
     check(test, made, "fake game and overlay made (tests/fixtures/make_fixtures.py --fake-game)");
     if (made) {
+        test_refusal(test);
         test_bake(test);
         test_cancel(test);
         test_failure(test);

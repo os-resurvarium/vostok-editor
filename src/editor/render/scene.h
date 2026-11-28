@@ -45,7 +45,7 @@ void ambient_without_probe(Project& project, XMFLOAT4 sh[9]);
 void bind_mesh_pipeline(const Renderer& renderer, bool shadow);
 void box_lines(Renderer& renderer, FXMMATRIX transform, XMFLOAT3 boundsMin, XMFLOAT3 boundsMax, uint32_t color);
 void draw_model(const Renderer& renderer, const Model& model, FXMMATRIX world, const XMFLOAT4* sh, XMFLOAT4 tint,
-                bool mirrored, int pass, bool shadow, const int* pidx = nullptr,
+                bool mirrored, int pass, bool shadow, bool probeLight = false,
                 ID3D11RasterizerState* rasterizer = nullptr);
 void draw_vertices(const Renderer& renderer, ID3D11Buffer* buffer, UINT count, D3D11_PRIMITIVE_TOPOLOGY topology,
                    ID3D11RasterizerState* rasterizer);

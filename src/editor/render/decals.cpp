@@ -222,13 +222,7 @@ static void set_light_constants(Editor& editor, Renderer& renderer, const Visibl
     bool selected = !renderer.drawingGameView && is_selected(editor, inst.list, inst.index);
     constants.tint = selected ? XMFLOAT4{1.f, 0.6f, 0.1f, 0.35f} : XMFLOAT4{0, 0, 0, 0};
     constants.albedoColor = mat.color;
-    for (int slot = 0; slot < 8; slot++)
-        constants.pidx[slot] = -1;
-    if (renderer.gameLighting) {  // the game lighting's per-pixel probes: those the decal's box overlaps
-        XMFLOAT3 boundsMin, boundsMax;
-        decal_bounds(visible.decal, boundsMin, boundsMax);
-        probes_overlapping(editor.project, boundsMin, boundsMax, constants.pidx);
-    }
+    constants.lighting = {renderer.gameLighting ? 1.f : 0.f, 0, 0, 0};
     D3D11_MAPPED_SUBRESOURCE mapped;
     renderer.ctx->Map(renderer.cbObject, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
     memcpy(mapped.pData, &constants, sizeof constants);

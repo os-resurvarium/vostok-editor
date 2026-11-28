@@ -26,9 +26,6 @@ struct Inst {
     bool mirrored = false;
     // For the projected decals: game/decals.h SurfaceBits; 0: none.
     uint8_t surface = 0;
-    int pidx[8] = {
-        -1, -1, -1, -1,
-        -1, -1, -1, -1};  // game view: the probes whose boxes overlap it (environment_probe.ps blends them per pixel)
     bool hidden = false, frozen = false;
     std::string group, layer;
 };
@@ -45,6 +42,16 @@ struct Probe {
     bool parallax;
     float reflectScale;
 };
+
+// The game lighting's probe grid: square cells over the probes' boxes (x, z), each listing the probes whose box reaches
+// into it, so the shader finds every probe that can light a pixel (the game blends all of them per pixel).
+// cells: two numbers per cell, row by row: its first entry in list and its count; list: probe indices.
+struct ProbeGrid {
+    float cornerX = 0, cornerZ = 0, cellsPerMetre = 0;
+    int columns = 0, rows = 0;
+    std::vector<uint32_t> cells, list;
+};
+ProbeGrid probe_grid(const std::vector<Probe>& probes);
 
 // tree and files hold the state on the other side of the command: before it while applied, after it once undone.
 struct Command {
@@ -98,7 +105,6 @@ void set_field(bc::Node& owner, const std::string& key, const std::string& value
 bool collision_changed(Project& project);
 void build_instance(Project& project, Vfs& vfs, Renderer& renderer, Inst& inst);
 void load_grass(Project& project, Vfs& vfs, Renderer& renderer);
-void probes_overlapping(const Project& project, XMFLOAT3 boundsMin, XMFLOAT3 boundsMax, int pidx[8]);
 XMFLOAT3 color_of_type(const std::string& type);
 
 extern const char* const kListName[L_COUNT];
