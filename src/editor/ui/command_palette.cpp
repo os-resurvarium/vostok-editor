@@ -8,6 +8,7 @@
 #include "tools/edit_tools.h"
 #include "tools/viewport.h"
 #include "ui/ui.h"
+#include "ui/panel_titles.h"
 
 // kRecentPoints per place in the recent picks (the newest gets the most); kCommandPoints lifts a command or setting
 // over an asset or object of the same score.
@@ -185,7 +186,6 @@ void palette_pick(Editor& editor, Renderer& renderer, UiState& ui, const Palette
     else if (item.kind == PK_ASSET && item.asset < (int)editor.assets.assets[item.assetKind].size()) {
         const Asset& asset = editor.assets.assets[item.assetKind][item.asset];
         browser_find(ui.browser, item.assetKind, asset.name);
-        ui.browser.shown = true;
         if (auto activate = browser_tab(item.assetKind).activate)
             activate(editor, renderer, asset);
     } else if (item.kind == PK_OBJECT && obj(editor.project, item.object.list, item.object.index)) {
@@ -276,7 +276,7 @@ void ui_command_palette(Editor& editor, Renderer& renderer, UiState& ui) {
     palette.focus = false;
     if (justOpened)
         ImGui::SetNextWindowFocus();
-    if (ImGui::Begin("Command palette", &palette.open,
+    if (ImGui::Begin(kPaletteTitle, &palette.open,
                      ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking)) {
         if (justOpened)
             ImGui::SetKeyboardFocusHere();

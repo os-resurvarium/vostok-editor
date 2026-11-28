@@ -24,6 +24,7 @@ static void ui_style_editor(UiState& ui) {
 
 void draw_ui(Editor& editor, Renderer& renderer, UiState& ui) {
     ImGuiIO& io = ImGui::GetIO();
+    keep_windows_reachable();  // before any window is drawn, so this frame shows them where they are kept
     ensure_commands(editor, ui);
     sync_sel(editor);
     snd_audition_update(editor.vfs, editor.sounds, renderer.cam.pos, renderer.cam.yaw);  // heard from the camera

@@ -4,11 +4,12 @@
 #include "render/models.h"
 #include "render/renderer.h"
 #include "tools/viewport.h"
+#include "ui/panel_titles.h"
 
 void ui_meshes047(Editor& editor, Renderer& renderer, UiState& ui) {
     if (ui.showImport) {
         ImGui::SetNextWindowSize({theme::px(560), theme::px(460)}, ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Meshes from 0.47", &ui.showImport)) {
+        if (ImGui::Begin(kMeshes047Title, &ui.showImport)) {
             ImGui::TextWrapped("Meshes of the same 0.47 map that this map has no copy of within 1 m. Importable when "
                                "0.69 still ships the model; imported meshes are render only.");
             if (ImGui::Button("Select all available"))

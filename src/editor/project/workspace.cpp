@@ -12,6 +12,7 @@
 #include "render/renderer.h"
 #include "render/textures.h"
 #include "ui/ui.h"
+#include "ui/panel_titles.h"
 
 static void unload_assets(Editor& editor, Renderer& renderer) {
     release_assets(renderer);
@@ -59,7 +60,7 @@ bool open_workspace(Editor& editor, Renderer& renderer, UiState& ui, int index) 
     if (!editor.settings.headless)
         session_note_data(editor.settings, ws_data(editor.settings, workspace));  // whose autosaves a crash offers
     ui.showWorkspaces = false;
-    ui.showOpen = true;
+    show_window(ui.showOpen, kOpenProjectTitle);
     editor.log.status = workspace.name + ": " + std::to_string(editor.vfs.files.size()) + " game files, " +
                         std::to_string(editor.projects.size()) + " maps";
     return true;

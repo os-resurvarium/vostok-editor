@@ -20,6 +20,7 @@
 #include "tools/edit_tools.h"
 #include "tools/picking.h"
 #include "tools/viewport.h"
+#include "ui/panel_titles.h"
 
 using Flag = std::function<bool&(CommandContext&)>;
 using Test = std::function<bool(CommandContext&)>;
@@ -71,9 +72,6 @@ static bool folder_open(CommandContext& context) {
 static bool map_open(CommandContext& context) {
     return context.editor.project.loaded;
 }
-static bool map_idle(CommandContext& context) {
-    return context.editor.project.loaded && !context.editor.jobs.running;
-}
 static bool has_selection(CommandContext& context) {
     return context.editor.sel.valid();
 }
@@ -100,13 +98,14 @@ static void paste_objects(CommandContext& context) {
     paste_at(editor, renderer, at);
 }
 static void show_open_window(CommandContext& context) {
-    context.ui.showOpen = true;
+    show_window(context.ui.showOpen, kOpenProjectTitle);
     scan_lists(context.editor);
 }
 
 static void add_file_commands(CommandRegistry& registry) {
-    add_command(registry, command("file.game_folders", "Game folders...", "File", 0,
-                                  [](CommandContext& context) { context.ui.showWorkspaces = true; }));
+    add_command(registry, command("file.game_folders", "Game folders...", "File", 0, [](CommandContext& context) {
+                    show_window(context.ui.showWorkspaces, kWorkspacesTitle);
+                }));
     add_command(registry,
                 command(
                     "file.new", "New project...", "File", ImGuiMod_Ctrl | ImGuiKey_N,
@@ -123,10 +122,10 @@ static void add_file_commands(CommandRegistry& registry) {
                               [](CommandContext& context) { save_project(context.editor); }, map_open));
     add_command(registry, command(
                               "file.bake", "Save + bake into test copy", "File", ImGuiKey_F7,
-                              [](CommandContext& context) { request_bake(context.editor, context.ui); }, map_idle));
+                              [](CommandContext& context) { request_bake(context.editor, context.ui); }, folder_open));
     add_command(registry, command(
                               "file.play", "Save + bake + play in a local match", "File", ImGuiKey_F8,
-                              [](CommandContext& context) { request_play(context.editor, context.ui); }, map_idle));
+                              [](CommandContext& context) { request_play(context.editor, context.ui); }, folder_open));
     add_command(registry,
                 command(
                     "file.cancel_bake", "Cancel the bake (the test copy stays as it was)", "File",
@@ -140,7 +139,7 @@ static void add_file_commands(CommandRegistry& registry) {
     add_command(registry, command(
                               "file.bake_window", "Bake window (test copy, progress, last result)", "File", 0,
                               [](CommandContext& context) {
-                                  context.ui.showBake = true;
+                                  show_window(context.ui.showBake, kBakeTitle);
                                   context.ui.bakeSetup = false;
                               },
                               folder_open));
@@ -204,13 +203,14 @@ static void add_edit_commands(CommandRegistry& registry) {
     add_command(registry, command(
                               "edit.meshes047", "Meshes from 0.47...", "Edit", 0,
                               [](CommandContext& context) {
-                                  context.ui.showImport = true;
+                                  show_window(context.ui.showImport, kMeshes047Title);
                                   find_047(context.editor);
                               },
                               map_open));
-    add_command(registry, command(
-                              "edit.import", "Import asset (model, texture, skybox, clouds, sound)...", "Edit", 0,
-                              [](CommandContext& context) { context.ui.showImport2 = true; }, folder_open));
+    add_command(registry,
+                command(
+                    "edit.import", "Import asset (model, texture, skybox, clouds, sound)...", "Edit", 0,
+                    [](CommandContext& context) { show_window(context.ui.showImport2, kImportTitle); }, folder_open));
 }
 
 static void add_align_commands(CommandRegistry& registry) {
@@ -307,7 +307,7 @@ static void add_view_commands(CommandRegistry& registry) {
                               "view.preview_camera", "Place the game view's camera here", "View", ImGuiKey_P,
                               [](CommandContext& context) {
                                   gv_place_here(context.renderer);
-                                  context.renderer.gameView.shown = true;
+                                  show_window(context.renderer.gameView.shown, kGameViewTitle);
                                   context.editor.log.status = "preview camera placed";
                               },
                               map_open));
@@ -350,13 +350,14 @@ static void add_tool_commands(CommandRegistry& registry) {
         const Settings& settings = context.editor.settings;
         return tools_full(settings) && settings.wsOpen >= 0 && !settings.workspaces[settings.wsOpen].reference.empty();
     };
-    add_command(registry, command(
-                              "tools.port", "Port map from 0.47...", "Tools", 0,
-                              [](CommandContext& context) { context.ui.showPort = true; }, hasReference));
+    add_command(registry,
+                command(
+                    "tools.port", "Port map from 0.47...", "Tools", 0,
+                    [](CommandContext& context) { show_window(context.ui.showPort, kPortTitle); }, hasReference));
     add_command(registry, command(
                               "tools.verify", "Verify converters (log)", "Tools", 0,
                               [](CommandContext& context) {
-                                  context.ui.showLog = true;
+                                  show_window(context.ui.showLog, kLogTitle);
                                   run_cli(context.editor.settings, context.editor.log, context.editor.jobs,
                                           context.editor.tasks, "verify", "tool", "Verify converters", nullptr);
                               },

@@ -160,7 +160,7 @@ static void select_asset(Editor& editor, BrowserUi& browser, int assetIndex, boo
 }
 // The asset is selected and scrolled to once the index lists it (resolve_find).
 void browser_find(BrowserUi& browser, AssetKind kind, const std::string& name) {
-    browser.shown = true;
+    show_window(browser.shown, kBrowserTitle);
     browser.findKind = kind;
     browser.findName = name;
 }

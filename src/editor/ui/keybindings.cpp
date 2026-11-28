@@ -4,6 +4,7 @@
 #include "browser/asset_index.h"
 #include "core/settings.h"
 #include "ui/ui.h"
+#include "ui/panel_titles.h"
 
 // Only the bindings that differ from the defaults are kept in the settings file.
 void set_binding(Settings& settings, CommandRegistry& registry, int index, ImGuiKeyChord chord) {
@@ -103,7 +104,7 @@ void ui_keybindings(Editor& editor, Renderer&, UiState& ui) {
     if (!ui.keys.shown)
         return;
     ImGui::SetNextWindowSize({theme::px(640), theme::px(560)}, ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("Keyboard shortcuts", &ui.keys.shown)) {
+    if (ImGui::Begin(kKeysTitle, &ui.keys.shown)) {
         if (ui.keys.capturing >= 0)
             capture_key(editor, ui);
         std::map<int, std::string> conflicts = conflict_texts(ui.commands);
@@ -149,7 +150,7 @@ void ui_cheat_sheet(Editor& editor, UiState& ui) {
     if (!ui.keys.cheatSheet)
         return;
     ImGui::SetNextWindowSize({theme::px(620), theme::px(600)}, ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("Shortcut cheat sheet", &ui.keys.cheatSheet)) {
+    if (ImGui::Begin(kCheatSheetTitle, &ui.keys.cheatSheet)) {
         if (ImGui::Button("Export as text and HTML"))
             ui.keys.exported = export_cheat_sheet(editor.settings, ui.commands);
         if (!ui.keys.exported.empty()) {

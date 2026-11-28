@@ -72,20 +72,25 @@ void draw_ui_frames(Editor& editor, Renderer& renderer, UiState& ui, UINT width,
     }
 }
 
-// The offscreen window never has the real mouse, so these events are ImGui's only input.
-static void draw_ui_frame_with_mouse(Editor& editor, Renderer& renderer, UiState& ui, UINT width, UINT height,
-                                     ImVec2 position, bool buttonDown, bool viewport) {
+// The offscreen window never has the real mouse or keyboard, so these events are ImGui's only input. A key is down
+// for this frame only.
+void draw_ui_input_frame(Editor& editor, Renderer& renderer, UiState& ui, UINT width, UINT height, ImVec2 position,
+                         bool buttonDown, bool viewport, ImGuiKey key) {
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGuiIO& io = ImGui::GetIO();
     io.DisplaySize = ImVec2((float)width, (float)height);
     io.AddMousePosEvent(position.x, position.y);
     io.AddMouseButtonEvent(ImGuiMouseButton_Left, buttonDown);
+    if (key != ImGuiKey_None)
+        io.AddKeyEvent(key, true);
     ImGui::NewFrame();
     if (viewport)
         viewport_input(editor, renderer, 0);
     draw_ui(editor, renderer, ui);
     ImGui::Render();
+    if (key != ImGuiKey_None)
+        io.AddKeyEvent(key, false);  // released at the next frame
 }
 
 // A click is a press frame and a release frame; the frames after each step let menus open and hovers show.
@@ -93,8 +98,8 @@ static void play_mouse(Editor& editor, Renderer& renderer, UiState& ui, UINT wid
                        const std::vector<CliArgs::MouseStep>& steps, bool viewport) {
     for (const CliArgs::MouseStep& step : steps) {
         ImVec2 position(step.x, step.y);
-        draw_ui_frame_with_mouse(editor, renderer, ui, width, height, position, step.click, viewport);
-        draw_ui_frame_with_mouse(editor, renderer, ui, width, height, position, false, viewport);
+        draw_ui_input_frame(editor, renderer, ui, width, height, position, step.click, viewport);
+        draw_ui_input_frame(editor, renderer, ui, width, height, position, false, viewport);
         draw_ui_frames(editor, renderer, ui, width, height, 2, viewport);
     }
 }

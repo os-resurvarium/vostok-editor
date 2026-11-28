@@ -65,6 +65,8 @@ void start_offscreen_ui(Editor& editor, const Renderer& renderer, UiState& ui, f
 // viewport: also run the 3D view's per-frame input pass, which draws the gizmo.
 void draw_ui_frames(Editor& editor, Renderer& renderer, UiState& ui, UINT width, UINT height, int frames = 3,
                     bool viewport = false);
+void draw_ui_input_frame(Editor& editor, Renderer& renderer, UiState& ui, UINT width, UINT height, ImVec2 position,
+                         bool buttonDown, bool viewport = false, ImGuiKey key = ImGuiKey_None);
 std::vector<uint8_t> project_bytes(Editor& editor);
 bool ground_point(Editor& editor, XMFLOAT3& out);
 void ground_stroke(Editor& editor, Renderer& renderer, XMFLOAT3 at, int tool);
@@ -72,6 +74,7 @@ void parse_command_line(Editor& editor, Renderer& renderer, UiState& ui, int arg
 void write_ui_picture(Renderer& renderer, const fs::path& out, UINT width, UINT height);
 std::vector<uint8_t> read_ui_picture(Renderer& renderer, UINT width, UINT height);
 int cli_bake_test(Editor& editor, Renderer& renderer, UiState& ui, const CliArgs& args);
+int cli_window_test(Editor& editor, Renderer& renderer, UiState& ui, const CliArgs& args);
 int cli_media_test(Editor& editor, Renderer& renderer, UiState& ui, const CliArgs& args);
 int cli_media_bench(Editor& editor, Renderer& renderer, UiState& ui, const CliArgs& args);
 int cli_particle_test(Editor& editor, Renderer& renderer, UiState& ui, const CliArgs& args);

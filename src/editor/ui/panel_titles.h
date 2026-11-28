@@ -14,3 +14,17 @@ inline constexpr const char* kSoundsTitle = ICON_LC_AUDIO_LINES "  Sounds###Soun
 inline constexpr const char* kGroundTitle = ICON_LC_MOUNTAIN "  Ground###Ground";
 inline constexpr const char* kGameViewTitle = ICON_LC_MONITOR "  Game view###Game view";
 inline constexpr const char* kImportTitle = ICON_LC_IMPORT "  Import asset###Import asset";
+// Floating windows; a title without "###" is its id as older layout files saved it.
+inline constexpr const char* kBakeTitle = "Bake###bake";
+inline constexpr const char* kPlayIntroTitle = "Bake and play###playintro";
+inline constexpr const char* kWorkspacesTitle = "Game folders";
+inline constexpr const char* kOpenProjectTitle = "Open project";
+inline constexpr const char* kPortTitle = "Port map from 0.47";
+inline constexpr const char* kMeshes047Title = "Meshes from 0.47";
+inline constexpr const char* kPreferencesTitle = "Preferences";
+inline constexpr const char* kKeysTitle = "Keyboard shortcuts";
+inline constexpr const char* kCheatSheetTitle = "Shortcut cheat sheet";
+inline constexpr const char* kRecoveryTitle = "Recover unsaved work";
+inline constexpr const char* kAboutTitle = "About Vostok Editor";
+inline constexpr const char* kPaletteTitle = "Command palette";
+inline constexpr const char* kPrefabWindowId = "###prefab";

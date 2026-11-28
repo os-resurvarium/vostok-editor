@@ -5,6 +5,7 @@
 #include "app/editor.h"
 #include "project/bake.h"
 #include "ui/task_widgets.h"
+#include "ui/panel_titles.h"
 
 struct PlayButtonView {
     theme::ButtonState state = theme::BUTTON_IDLE;
@@ -90,7 +91,7 @@ void ui_play_button(CommandContext& context, PlayForm form) {
     else if (view.state == theme::BUTTON_STOP)
         stop_play_test(editor);
     else {
-        context.ui.showBake = true;  // the stages and Cancel, or the failure's details
+        show_window(context.ui.showBake, kBakeTitle);  // the stages and Cancel, or the failure's details
         context.ui.bakeSetup = false;
     }
 }

@@ -14,6 +14,8 @@
 #include "ui/theme.h"
 #include "ui/toolbar_layout.h"
 
+struct ImGuiDockNode;
+
 struct Issue {
     Sel at;
     std::string what;
@@ -148,4 +150,9 @@ void ui_toolbar(Editor& editor, Renderer& renderer, UiState& ui);
 void ui_status_bar(Editor& editor, UiState& ui);
 void ui_dock_space(UiState& ui);
 void ui_empty_view(const Editor& editor, const UiState& ui);
+void unfold_dock_area(ImGuiDockNode* node);
+// At the start of every frame: floating windows inside the work area, and a closed window opens unfolded.
+void keep_windows_reachable();
+// A user action asks for a window: it opens, or comes to the front (its tab chosen, unfolded) when open already.
+void show_window(bool& shown, const char* title);
 void ui_about(UiState& ui);

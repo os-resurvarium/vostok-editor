@@ -5,6 +5,7 @@
 #include "project/project.h"
 #include "project/workspace.h"
 #include "render/renderer.h"
+#include "ui/panel_titles.h"
 
 static void ws_table(Editor& editor, Renderer& renderer, UiState& ui) {
     if (!ImGui::BeginTable("ws", 3,
@@ -158,7 +159,7 @@ void ui_workspaces(Editor& editor, Renderer& renderer, UiState& ui) {
     ImGui::SetNextWindowSize({std::min(io.DisplaySize.x - 40, 900.f * ImGui::GetFontSize() / 13.f), 0},
                              ImGuiCond_Appearing);
     bool open = true;
-    if (ImGui::Begin("Game folders", editor.settings.wsOpen >= 0 ? &open : nullptr, ImGuiWindowFlags_NoCollapse)) {
+    if (ImGui::Begin(kWorkspacesTitle, editor.settings.wsOpen >= 0 ? &open : nullptr, ImGuiWindowFlags_NoCollapse)) {
         if (ImGui::IsWindowAppearing())
             ImGui::SetWindowFocus();
         ImGui::TextWrapped("Choose the game folders to work on. Each one is a separate project with its own edits. "

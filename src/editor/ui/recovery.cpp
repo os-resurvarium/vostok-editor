@@ -3,6 +3,7 @@
 #include "core/settings.h"
 #include "project/workspace.h"
 #include "ui/ui.h"
+#include "ui/panel_titles.h"
 
 // The path is <data>\autosave\<map>\<file>.
 static fs::path data_of(const AutosaveEntry& entry) {
@@ -24,7 +25,7 @@ void offer_recovery(Editor&, UiState& ui, const std::vector<fs::path>& crashedDa
 void open_recovery(Editor& editor, UiState& ui, bool afterCrash) {
     ui.recovery.entries = list_autosaves(editor.settings.overlay);
     ui.recovery.afterCrash = afterCrash;
-    ui.recovery.shown = true;
+    show_window(ui.recovery.shown, kRecoveryTitle);
     ui.recovery.confirmDiscard = -1;
 }
 // The open one, else the first whose data folder holds it (-1: none).
@@ -99,8 +100,7 @@ void ui_recovery(Editor& editor, Renderer& renderer, UiState& ui) {
     ImGui::SetNextWindowSize(
         {std::min(viewport->WorkSize.x - 40, 54 * ImGui::GetFontSize()), 20 * ImGui::GetFontSize()},
         ImGuiCond_Appearing);  // in letters: fits the font
-    if (ImGui::Begin("Recover unsaved work", &recovery.shown,
-                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDocking)) {
+    if (ImGui::Begin(kRecoveryTitle, &recovery.shown, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDocking)) {
         if (ImGui::IsWindowAppearing())
             ImGui::SetWindowFocus();  // in front of the panels
         ImGui::TextWrapped(recovery.afterCrash

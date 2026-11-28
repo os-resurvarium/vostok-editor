@@ -8,6 +8,7 @@
 #include "render/renderer.h"
 #include "tools/edit_tools.h"
 #include "ui/ui.h"
+#include "ui/panel_titles.h"
 
 // One asset per prefab ("catalog/name", shelf: its catalog), with the models its thumbnail shows.
 void sync_prefab_assets(Editor& editor, Renderer& renderer, PrefabUi& prefabs) {
@@ -55,7 +56,7 @@ void prefab_activate(Editor& editor, Renderer&, const Asset& asset) {
         "click in the 3D view to place " + asset.name + (editor.tools.placeLinked ? " as a linked copy" : " as a copy");
 }
 static void open_editing(PrefabUi& state, const PrefabEntry& entry) {
-    state.open = true;
+    show_window(state.open, kPrefabWindowId);
     state.editing = entry.id;
     state.name = prefab_name(entry.id);
     state.catalog = prefab_catalog(entry.id);
@@ -67,7 +68,7 @@ static void open_editing(PrefabUi& state, const PrefabEntry& entry) {
 }
 static void open_saving(Editor& editor, PrefabUi& state) {
     std::string model = object_model(obj(editor.project, editor.sel.list, editor.sel.index));
-    state.open = true;
+    show_window(state.open, kPrefabWindowId);
     state.editing.clear();
     state.name = model.empty() ? "prefab" : model.substr(model.rfind('/') + 1);
     state.tags.clear();
@@ -225,8 +226,8 @@ void ui_prefab_window(Editor& editor, Renderer& renderer, UiState& ui) {
     delete_question(editor, state);
     if (!state.open)
         return;
-    const char* title = state.editing.empty() ? "Save as prefab###prefab" : "Prefab metadata###prefab";
-    if (ImGui::Begin(title, &state.open, ImGuiWindowFlags_AlwaysAutoResize))
+    std::string title = std::string(state.editing.empty() ? "Save as prefab" : "Prefab metadata") + kPrefabWindowId;
+    if (ImGui::Begin(title.c_str(), &state.open, ImGuiWindowFlags_AlwaysAutoResize))
         prefab_form(editor, renderer, state);
     ImGui::End();
 }

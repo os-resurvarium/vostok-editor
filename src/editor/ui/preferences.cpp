@@ -2,6 +2,7 @@
 #include "app/editor.h"
 #include "core/settings.h"
 #include "project/autosave.h"
+#include "ui/panel_titles.h"
 
 // The theme is applied again before the next frame: ImGui's style must not change inside a frame.
 void set_ui_scale(Settings& settings, UiState& ui, float chosen) {
@@ -31,7 +32,7 @@ void ui_preferences(Editor& editor, UiState& ui) {
     if (!ui.showPreferences)
         return;
     ImGui::SetNextWindowSize({theme::px(420), 0}, ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("Preferences", &ui.showPreferences)) {
+    if (ImGui::Begin(kPreferencesTitle, &ui.showPreferences)) {
         Settings& settings = editor.settings;
         preferences_scale(settings, ui);
         theme::section_header("Autosave");
@@ -62,7 +63,7 @@ void ui_preferences(Editor& editor, UiState& ui) {
         ImGui::EndDisabled();
         theme::section_header("Keys");
         if (ImGui::Button("Keyboard shortcuts..."))
-            ui.keys.shown = true;
+            show_window(ui.keys.shown, kKeysTitle);
     }
     ImGui::End();
 }

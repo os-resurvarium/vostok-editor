@@ -44,6 +44,8 @@ static int run_offscreen_mode(Editor& editor, Renderer& renderer, UiState& ui, c
         return cli_workflow_test(editor, renderer, ui, args);
     if (args.mode == "--bake-test")
         return cli_bake_test(editor, renderer, ui, args);
+    if (args.mode == "--window-test")
+        return cli_window_test(editor, renderer, ui, args);
     if (args.mode == "--workflow-bench")
         return cli_workflow_bench(editor, renderer, ui, args);
     if (args.mode == "--autosave-crash")

@@ -5,6 +5,7 @@
 #include "project/pipeline.h"
 #include "project/project.h"
 #include "ui/ui.h"
+#include "ui/panel_titles.h"
 
 // A folder with this marker is a test copy the user agreed to let Bake overwrite.
 const char* const kTestCopyMarker = "VOSTOK_TEST_COPY.txt";
@@ -166,7 +167,7 @@ static bool refuse(UiState& ui, BakeRefusal refusal) {
     ui.bakeRefusal = std::move(refusal);
     if (ui.bakeRefusal.reason.empty())
         return false;
-    ui.showBake = true;
+    show_window(ui.showBake, kBakeTitle);
     ui.bakeSetup = false;
     return true;
 }
@@ -178,11 +179,17 @@ void start_bake(Editor& editor, UiState& ui) {
                     BakeFix::ShowLog});
         return;
     }
-    // A tool that did not start leaves a failed task (or a status line): the Bake window shows it.
-    if (!run_bake(editor, editor.project.name)) {
-        ui.showBake = true;
-        ui.bakeSetup = false;
+    int lastTask = editor.jobs.task;
+    if (run_bake(editor, editor.project.name))
+        return;
+    editor.playAfterBake = false;
+    // A tool that did not start: the Bake window shows its failed task, or the reason when it never got one.
+    if (editor.jobs.task == lastTask) {
+        refuse(ui, {"Bake could not start: " + editor.log.status, BakeFix::ShowLog});
+        return;
     }
+    show_window(ui.showBake, kBakeTitle);
+    ui.bakeSetup = false;
 }
 void request_bake(Editor& editor, UiState& ui, bool thenPlay) {
     editor.playAfterBake = false;
@@ -196,7 +203,7 @@ void request_bake(Editor& editor, UiState& ui, bool thenPlay) {
     }
     ui.bakeDir = workspace.install;
     ui.bakeAgree = false;
-    ui.showBake = true;
+    show_window(ui.showBake, kBakeTitle);
     ui.bakeSetup = true;
     if (ui.bakeDir.empty()) {
         fs::path top = fs::u8path(workspace.game).parent_path();
@@ -207,7 +214,7 @@ void request_play(Editor& editor, UiState& ui) {
     if (refuse(ui, bake_refusal(bake_facts(editor), true)))
         return;
     if (!editor.settings.playIntroSeen) {
-        ui.showPlayIntro = true;
+        show_window(ui.showPlayIntro, kPlayIntroTitle);
         return;
     }
     request_bake(editor, ui, true);

@@ -40,6 +40,19 @@ static void build_default_layout(ImGuiID dockspace) {
     ImGui::SetWindowFocus(kInspectorTitle);  // its tab in front of Lighting's (when the window exists already)
 }
 
+// A dock area in the bottom drawer: its parent splits the dock space top to bottom.
+static bool in_drawer(const ImGuiDockNode* node) {
+    return node && node->ParentNode && node->ParentNode->SplitAxis == ImGuiAxis_Y;
+}
+static float drawer_open_height() {
+    return ImGui::GetMainViewport()->WorkSize.y * kDrawerShare;
+}
+// ImGui takes the size as it is (not as a share of the two areas); it applies when the dock space is next drawn.
+static void set_drawer_height(ImGuiDockNode* node, float height) {
+    node->Size.y = node->SizeRef.y = height;
+    node->WantLockSizeOnce = true;
+}
+
 // Opens the browser's dock area to kDrawerShare, or folds it to its tab bar. Runs before the dock space is drawn:
 // the new height applies this frame.
 static void toggle_drawer(UiState& ui) {
@@ -52,12 +65,17 @@ static void toggle_drawer(UiState& ui) {
     ImGuiDockNode* node = window ? window->DockNode : nullptr;
     if (window)
         ImGui::SetWindowFocus(kBrowserTitle);  // its tab in front of the log's and the history's
-    if (!node || !node->ParentNode || node->ParentNode->SplitAxis != ImGuiAxis_Y)
+    if (!in_drawer(node))
         return;
-    float open = ImGui::GetMainViewport()->WorkSize.y * kDrawerShare;
+    float open = drawer_open_height();
     float folded = ImGui::GetFrameHeight();  // the dock's tab bar
-    node->Size.y = node->SizeRef.y = node->Size.y >= open - 1 ? folded : open;
-    node->WantLockSizeOnce = true;  // ImGui takes the size as it is (not as a share of the two areas)
+    set_drawer_height(node, node->Size.y >= open - 1 ? folded : open);
+}
+
+// A window brought forward in a drawer folded to its tab bar would show only its tab.
+void unfold_dock_area(ImGuiDockNode* node) {
+    if (in_drawer(node) && node->Size.y < 2 * ImGui::GetFrameHeight())
+        set_drawer_height(node, drawer_open_height());
 }
 
 // Drawn after the bars: they shrink its area. An empty dock space asks for the default layout, built at the start

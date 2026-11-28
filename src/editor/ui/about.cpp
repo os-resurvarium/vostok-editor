@@ -1,4 +1,5 @@
 #include "ui/ui.h"
+#include "ui/panel_titles.h"
 
 static const char* const kCredits[] = {
     "A map editor for Survarium 0.47b2 and 0.69d (the online FPS by Vostok Games).",
@@ -18,7 +19,7 @@ void ui_about(UiState& ui) {
     ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Appearing, {0.5f, 0.5f});
     ImGuiWindowFlags flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDocking |
                              ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
-    if (ImGui::Begin("About Vostok Editor", &ui.showAbout, flags)) {
+    if (ImGui::Begin(kAboutTitle, &ui.showAbout, flags)) {
         ImVec2 top = ImGui::GetCursorScreenPos();
         float left = ImGui::GetWindowPos().x;
         float right = left + ImGui::GetWindowWidth();

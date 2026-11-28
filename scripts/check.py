@@ -221,6 +221,7 @@ def run_all():
     # The bake test bakes a fake game into a test copy in RUN/bake_test_data and plays it with a fake game on free
     # local ports (the real game never runs); its times go to bake_test_data/times.txt (not compared).
     codes.append(('bake test', editor('--bake-test', 'level_03/day_tdm', os.path.join(RUN, 'bake_test.txt'))))
+    codes.append(('window test', editor('--window-test', 'level_03/day_tdm', os.path.join(RUN, 'window_test.txt'))))
     # The Outliner test saves the map: its own overlay, so the other steps still open the shipped map.
     codes.append(('outliner test', editor('--outliner-test', 'level_03/day_tdm', os.path.join(RUN, 'outliner_test.txt'),
                                           overlay=os.path.join(RUN, 'outliner_overlay'))))

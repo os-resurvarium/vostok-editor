@@ -28,7 +28,7 @@ static bool parse_mode_option(Editor& editor, CliArgs& args, const std::wstring&
          arg == L"--particle-bench" || arg == L"--media-test" || arg == L"--media-bench" || arg == L"--workflow-test" ||
          arg == L"--workflow-bench" || arg == L"--autosave-test" || arg == L"--autosave-crash" ||
          arg == L"--autosave-recover" || arg == L"--decal-test" || arg == L"--decal-bench" || arg == L"--bake-test" ||
-         arg == L"--view-bench") &&
+         arg == L"--window-test" || arg == L"--view-bench") &&
         reader.has(2)) {
         args.mode = narrow(arg);
         args.project = narrow(reader.next());

@@ -4,6 +4,7 @@
 #include "project/lists.h"
 #include "project/pipeline.h"
 #include "project/project.h"
+#include "ui/panel_titles.h"
 
 // Over all game folders.
 static const size_t kRecentMaps = 12;
@@ -46,7 +47,7 @@ static void recent_maps(Editor& editor, Renderer& renderer, UiState& ui) {
 void ui_open_project(Editor& editor, Renderer& renderer, UiState& ui) {
     if (ui.showOpen) {
         ImGui::SetNextWindowSize({theme::px(520), theme::px(560)}, ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Open project", &ui.showOpen)) {
+        if (ImGui::Begin(kOpenProjectTitle, &ui.showOpen)) {
             recent_maps(editor, renderer, ui);
             ImGui::InputTextWithHint("##p", "filter", ui.projFilter, sizeof ui.projFilter);
             ImGui::BeginChild("pl", {0, -ImGui::GetFrameHeightWithSpacing() * 6});
@@ -96,7 +97,7 @@ void ui_open_project(Editor& editor, Renderer& renderer, UiState& ui) {
                 ImGui::SameLine();
                 if (ImGui::Button("Create and open") && !editor.jobs.running) {
                     std::string variant = editor.variants[pickedVariant];
-                    ui.showLog = true;
+                    show_window(ui.showLog, kLogTitle);
                     run_cli(editor.settings, editor.log, editor.jobs, editor.tasks, "variant " + variant, "tool",
                             "Build " + variant, [variant, &editor, &renderer, &ui](int exitCode) {
                                 if (exitCode == 0) {

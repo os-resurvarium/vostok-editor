@@ -5,6 +5,7 @@
 #include "project/project.h"
 #include "render/renderer.h"
 #include "render/scene.h"
+#include "ui/panel_titles.h"
 
 void ui_port(Editor& editor, Renderer& renderer, UiState& ui) {
     if (ui.showPort) {
@@ -12,7 +13,7 @@ void ui_port(Editor& editor, Renderer& renderer, UiState& ui) {
         auto& pickedSource = ui.pickedSource;
         auto& saveAs = ui.saveAs;
         ImGui::SetNextWindowSize({theme::px(560), theme::px(460)}, ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Port map from 0.47", &ui.showPort)) {
+        if (ImGui::Begin(kPortTitle, &ui.showPort)) {
             ImGui::TextWrapped("Maps the 0.47 folder has and this game lacks. Porting converts the project to 0.69's "
                                "schema, keeps 0.69's own light bake for every probe and fill light that still exists "
                                "(same object), converts the other probes from 0.47's bake, and converts the models, "
@@ -59,7 +60,7 @@ void ui_port(Editor& editor, Renderer& renderer, UiState& ui) {
             ImGui::SameLine();
             if (ImGui::Button("Port and open") && pickedSource >= 0 && !editor.jobs.running && strchr(saveAs, '/')) {
                 std::string source = sources[pickedSource], destination = saveAs;
-                ui.showLog = true;
+                show_window(ui.showLog, kLogTitle);
                 std::string args = "port " + source + " " + destination + (ui.portWeather047 ? " --weather047" : "");
                 run_cli(editor.settings, editor.log, editor.jobs, editor.tasks, args, "tool", "Port " + source,
                         [destination, &editor, &renderer, &ui](int exitCode) {

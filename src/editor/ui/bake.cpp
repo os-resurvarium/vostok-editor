@@ -6,8 +6,8 @@
 #include "project/pipeline.h"
 #include "render/renderer.h"
 #include "ui/task_widgets.h"
+#include "ui/panel_titles.h"
 
-static const char* const kBakeTitle = "Bake###bake";
 // Pixels at 100 %.
 static constexpr float kBakeWidth = 760;
 static constexpr float kIntroWidth = 640;
@@ -76,13 +76,13 @@ static void refusal_section(Editor& editor, UiState& ui) {
     ImGui::PopStyleColor();
     BakeFix fix = ui.bakeRefusal.fix;
     if (fix == BakeFix::GameFolders && theme::primary_button("Open Game folders"))
-        ui.showWorkspaces = true;
+        show_window(ui.showWorkspaces, kWorkspacesTitle);
     if (fix == BakeFix::OpenProject && theme::primary_button("Open project...")) {
-        ui.showOpen = true;
+        show_window(ui.showOpen, kOpenProjectTitle);
         scan_lists(editor);
     }
     if (fix == BakeFix::ShowLog && theme::primary_button("Show the log"))
-        ui.showLog = true;
+        show_window(ui.showLog, kLogTitle);
     if (fix != BakeFix::None)
         ImGui::SameLine();
     if (ImGui::Button("Dismiss##refusal"))
@@ -106,7 +106,7 @@ static void bake_section(Editor& editor, UiState& ui, const Task& task) {
     if (task.state == TaskState::Failed) {
         ui_task_failure(task);
         if (ImGui::Button("Show the log"))
-            ui.showLog = true;
+            show_window(ui.showLog, kLogTitle);
         ImGui::SameLine();
         if (ImGui::Button("Dismiss"))
             task_dismiss(editor.tasks, task.id);
@@ -196,7 +196,7 @@ void ui_play_intro(Editor& editor, UiState& ui, float displayWidth, float top) {
     ImGui::SetNextWindowSize({width, 0}, ImGuiCond_Appearing);
     ImGuiWindowFlags flags =
         ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse;
-    if (!ImGui::Begin("Bake and play###playintro", &ui.showPlayIntro, flags)) {
+    if (!ImGui::Begin(kPlayIntroTitle, &ui.showPlayIntro, flags)) {
         ImGui::End();
         return;
     }
