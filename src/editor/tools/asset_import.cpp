@@ -401,7 +401,7 @@ static void ui_import_model(Editor& editor, Renderer& renderer, UiState& ui) {
             index_restart(editor.assets);
             editor.log.status = "imported " + ui.impName;
         } else
-            editor.log.status = "import failed";
+            report_error(editor.log, "Model import failed: the Import asset window says why");
     }
     if (!ui.impLast.empty() && editor.project.loaded) {
         ImGui::SameLine();
@@ -473,7 +473,10 @@ static void ui_import_texture(Settings& settings, Vfs& vfs, Log& log, Renderer& 
         ui.impReport = texture_import(settings, vfs, renderer, ui.texFile, ui.texName, ui.texReplace, ui.texKind,
                                       ui.texMax, ui.texFlip, ok);
         logln(log, "> import texture " + ui.texFile + "\n" + ui.impReport);
-        log.status = ok ? "texture " + ui.texName + " written" : "import failed";
+        if (ok)
+            log.status = "texture " + ui.texName + " written";
+        else
+            report_error(log, "Texture import failed: the Import asset window says why");
     }
 }
 
@@ -523,7 +526,7 @@ static void ui_import_sky(Editor& editor, Renderer& renderer, UiState& ui, bool 
             sky_apply(editor.project, editor.log, ui.skyName[slot], clouds, ui.skyStrength[slot], ui.skyRotation[slot],
                       ui.skyReplace, ui.skyHideClouds);
         } else
-            editor.log.status = "import failed";
+            report_error(editor.log, clouds ? "Clouds import failed: the Import asset window says why" : "Sky import failed: the Import asset window says why");
     }
     if (!ui.assetLast[slot].empty()) {
         ImGui::SameLine();
@@ -552,7 +555,10 @@ static void ui_import_sound(Editor& editor, Renderer& renderer, UiState& ui) {
         logln(editor.log, "> import sound " + ui.sndFile + "\n" + ui.impReport);
         if (ok)
             ui.assetLast[2] = ui.sndName;
-        editor.log.status = ok ? "sound " + ui.sndName + " imported" : "import failed";
+        if (ok)
+            editor.log.status = "sound " + ui.sndName + " imported";
+        else
+            report_error(editor.log, "Sound import failed: the Import asset window says why");
     }
     if (!ui.assetLast[2].empty() && editor.project.loaded) {
         ImGui::SameLine();
@@ -616,7 +622,7 @@ static void ui_import_scene(Editor& editor, Renderer& renderer, UiState& ui) {
         ui.impReport = scene_import(editor, renderer, fs::u8path(ui.sceneFile), ui.sceneName, ui.sceneOpt, true, ok);
         logln(editor.log, "> import scene " + ui.sceneFile + "\n" + ui.impReport);
         if (!ok)
-            editor.log.status = "scene import failed";
+            report_error(editor.log, "Scene import failed: the Import asset window says why");
     }
 }
 
@@ -642,7 +648,7 @@ static void ui_import_terrain(Editor& editor, Renderer& renderer, UiState& ui) {
         ui.impReport = terrain_import(editor, renderer, fs::u8path(ui.terrFile), ui.terrName, ui.terrOpt, ok);
         logln(editor.log, "> import terrain " + ui.terrFile + "\n" + ui.impReport);
         if (!ok)
-            editor.log.status = "terrain import failed";
+            report_error(editor.log, "Terrain import failed: the Import asset window says why");
     }
 }
 
@@ -667,7 +673,7 @@ static void ui_import_vegetation(Editor& editor, Renderer& renderer, UiState& ui
         ui.impReport = vegetation_import(editor, renderer, fs::u8path(ui.vegFile), ui.vegName, ui.vegOpt, ok);
         logln(editor.log, "> import vegetation " + ui.vegFile + "\n" + ui.impReport);
         if (!ok)
-            editor.log.status = "vegetation import failed";
+            report_error(editor.log, "Vegetation import failed: the Import asset window says why");
     }
 }
 

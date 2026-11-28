@@ -6,6 +6,7 @@
 struct WindowContext {
     Editor* editor;
     Renderer* renderer;
+    UiState* ui;
 };
 
 int run_editor(Editor& editor, Renderer& renderer, UiState& ui);

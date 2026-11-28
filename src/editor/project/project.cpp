@@ -613,13 +613,13 @@ void refresh(Project& project, Vfs& vfs, Renderer& renderer, int list, int index
 bool open_project(Editor& editor, Renderer& renderer, const std::string& name) {
     std::vector<uint8_t> bytes;
     if (!editor.vfs.read("projects/" + name + "/client_project", bytes)) {
-        editor.log.status = "no project " + name;
+        report_error(editor.log, "Cannot open " + name + ": the game folder has no such map");
         return false;
     }
     try {
         editor.project.root = bc::load(bytes);
     } catch (std::exception& error) {
-        editor.log.status = std::string("cannot read project: ") + error.what();
+        report_error(editor.log, "Cannot open " + name + ": " + error.what());
         return false;
     }
     editor.project.name = name;
@@ -641,6 +641,7 @@ bool open_project(Editor& editor, Renderer& renderer, const std::string& name) {
     }
     apply_env_overrides(editor);
     rebuild(editor, renderer);
+    editor.project.history.savedTree = editor.project.root;
     float cameraPos[3], cameraDir[3];  // the map author's last editor camera
     if (getv(editor.project.root.child("camera"), "position", cameraPos) &&
         getv(editor.project.root.child("camera"), "direction", cameraDir)) {
@@ -679,18 +680,19 @@ bool save_project(Editor& editor) {
         fs::create_directories(out.parent_path());
         FILE* file = _wfopen(out.c_str(), L"wb");
         if (!file) {
-            editor.log.status = "cannot write " + out.string();
+            report_error(editor.log, "Cannot save " + editor.project.name + ": " + out.u8string() + " cannot be written");
             return false;
         }
         fwrite(data.data(), 1, data.size(), file);
         fclose(file);
         editor.project.dirty = false;
         editor.project.history.savedAt = editor.project.history.done;
-        editor.log.status = "saved " + out.string() +
-                            (collision_changed(editor.project) ? "  [collision changed: new map checksum]" : "");
+        editor.project.history.savedTree = editor.project.root;
+        editor.log.status = "Saved " + editor.project.name;
+        logln(editor.log, "saved " + out.u8string());
         return true;
     } catch (std::exception& error) {
-        editor.log.status = std::string("save failed: ") + error.what();
+        report_error(editor.log, "Cannot save " + editor.project.name + ": " + error.what());
         return false;
     }
 }

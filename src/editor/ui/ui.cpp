@@ -45,6 +45,7 @@ void draw_ui(Editor& editor, Renderer& renderer, UiState& ui) {
         ui_workspaces(editor, renderer, ui);
         ui_recovery(editor, renderer, ui);  // also before a game folder is open: it opens the autosave's
         ui_command_palette(editor, renderer, ui);
+        ui_toasts(editor.log, ui);
         theme::draw_touches();  // as at the end
         return;
     }  // nothing else until a game folder is open
@@ -79,5 +80,7 @@ void draw_ui(Editor& editor, Renderer& renderer, UiState& ui) {
     ui_recovery(editor, renderer, ui);
     ui_command_palette(editor, renderer, ui);
     ui_about(ui);
+    ui_unsaved_prompt(editor, ui);
+    ui_toasts(editor.log, ui);
     theme::draw_touches();  // last: every window is drawn
 }

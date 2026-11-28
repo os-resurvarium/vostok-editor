@@ -25,6 +25,7 @@ struct WindowTest {
     UiState& ui;
     std::string report;
     bool ok = true;
+    fs::path scratch;  // files the tests make (not compared)
     ImVec2 rest{kTestWidth / 2.f, kTestHeight / 2.f};  // where the mouse waits: the empty 3D view
 };
 
@@ -290,6 +291,93 @@ static void test_task_list(WindowTest& test) {
     settle(test);
 }
 
+static const char* const kUnsavedTitle = "Unsaved changes###unsaved";
+static bool unsaved_question_open() {
+    const ImGuiWindow* top = GImGui->OpenPopupStack.empty() ? nullptr : GImGui->OpenPopupStack.back().Window;
+    return top && strcmp(top->Name, kUnsavedTitle) == 0;
+}
+// A click on one of the question's buttons (its last row).
+static bool answer_unsaved(WindowTest& test, const char* button) {
+    const ImGuiWindow* question = ImGui::FindWindowByName(kUnsavedTitle);
+    if (!question)
+        return false;
+    float row = question->Pos.y + question->Size.y - question->WindowPadding.y - ImGui::GetFrameHeight() / 2;
+    ImVec2 at;
+    float right = 0;
+    if (!find_item(test, kUnsavedTitle, button, row, at, right))
+        return false;
+    click(test, at);
+    return true;
+}
+// Pumps the window's messages as the editor's loop does (Windows makes WM_QUIT only once the queue is empty); the
+// quit is taken, so the test goes on.
+static bool quit_posted() {
+    bool quit = false;
+    MSG message;
+    while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+        quit |= message.message == WM_QUIT;
+        DispatchMessageW(&message);
+    }
+    return quit;
+}
+// The window's close message as Windows sends it (File > Exit posts it): through the editor's window procedure.
+static void deliver_close(WindowTest& test) {
+    MSG message;
+    while (PeekMessageW(&message, test.renderer.window, WM_CLOSE, WM_CLOSE, PM_REMOVE))
+        DispatchMessageW(&message);
+    settle(test);
+}
+// Every action that replaces or closes a map with unsaved changes asks Save / Don't save / Cancel first.
+static void test_unsaved_question(WindowTest& test, const std::string& map) {
+    Editor& editor = test.editor;
+    UiState& ui = test.ui;
+    CommandContext context{editor, test.renderer, ui};
+    editor.project.dirty = true;
+    run_command(ui.commands, find_command(ui.commands, "file.exit"), context);
+    deliver_close(test);
+    check(test, unsaved_question_open() && !quit_posted(), "File > Exit with unsaved changes asks first");
+    check(test, answer_unsaved(test, "Cancel") && !unsaved_question_open() && !quit_posted() &&
+                    editor.project.loaded && editor.project.dirty,
+          "Cancel: the editor stays, the changes too");
+    PostMessageW(test.renderer.window, WM_CLOSE, 0, 0);
+    deliver_close(test);
+    check(test, unsaved_question_open(), "the window's close box asks the same question");
+    check(test, answer_unsaved(test, "Don't save") && !unsaved_question_open() && quit_posted(),
+          "Don't save: the editor quits");
+    // A Save that fails keeps the map and its changes, says why in an error toast, and does not quit.
+    fs::path overlay = editor.settings.overlay;
+    editor.settings.overlay = test.scratch / "not a folder";
+    std::ofstream(editor.settings.overlay) << "a file where the overlay folder would be";
+    ui.toasts.clear();
+    request_quit(editor, ui);
+    settle(test);
+    check(test, answer_unsaved(test, "Save") && !quit_posted() && editor.project.dirty,
+          "Save that fails: the editor stays with the unsaved changes");
+    editor.settings.overlay = overlay;
+    settle(test);
+    const ImGuiWindow* toast = ImGui::FindWindowByName("##toast0");
+    check(test, ui.toasts.size() == 1 && ui.toasts[0].text.rfind("Cannot save " + map + ": ", 0) == 0,
+          "the failed save shows an error toast with the reason");
+    check(test, toast && toast->Active && inside_work_area(toast), "the toast is drawn inside the work area");
+    ui.toasts.clear();
+    request_open_map(editor, test.renderer, ui, map);
+    settle(test);
+    check(test, unsaved_question_open() && editor.project.dirty, "opening a map asks first; the map stays meanwhile");
+    check(test, answer_unsaved(test, "Don't save") && editor.project.loaded && !editor.project.dirty,
+          "Don't save: the map opens without the changes");
+    editor.project.dirty = true;
+    CommandContext newContext{editor, test.renderer, ui};
+    run_command(ui.commands, find_command(ui.commands, "file.new"), newContext);
+    settle(test);
+    check(test, unsaved_question_open() && !ui.showNew, "New map asks before its dialog opens");
+    check(test, answer_unsaved(test, "Cancel") && !ui.showNew && editor.project.dirty,
+          "Cancel: no New map dialog, the changes stay");
+    editor.project.dirty = false;
+    request_quit(editor, ui);
+    check(test, !unsaved_question_open() && quit_posted(), "without unsaved changes the editor quits at once");
+    settle(test);
+}
+
 // Menus and the toolbar's popups close on Escape too.
 static void test_menus_escape(WindowTest& test) {
     ImGuiWindow* menuBar = ImGui::FindWindowByName("##MainMenuBar");
@@ -324,6 +412,9 @@ static void test_menus_escape(WindowTest& test) {
 
 int cli_window_test(Editor& editor, Renderer& renderer, UiState& ui, const CliArgs& args) {
     WindowTest test{editor, renderer, ui};
+    test.scratch = args.out.parent_path() / "window_test_data";
+    std::error_code error;
+    fs::create_directories(test.scratch, error);
     bool opened = args.vfsOk && open_project(editor, renderer, args.project);
     // The owner's game folder: no test copy and no 0.47 folder yet.
     editor.settings.workspaces = {Workspace{"offscreen check", editor.settings.game069.u8string()}};
@@ -340,6 +431,7 @@ int cli_window_test(Editor& editor, Renderer& renderer, UiState& ui, const CliAr
         test_docked_windows(test);
         test_task_list(test);
         test_menus_escape(test);
+        test_unsaved_question(test, args.project);
     }
     test.report += test.ok ? "OK\n" : "FAIL\n";
     if (FILE* file = _wfopen(args.out.c_str(), L"wb")) {

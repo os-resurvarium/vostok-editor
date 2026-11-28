@@ -16,6 +16,12 @@
 
 struct ImGuiDockNode;
 
+// An error toast (ui/toasts.cpp); since: when it appeared, or when the mouse was last on it (ImGui time).
+struct Toast {
+    std::string text;
+    double since = 0;
+};
+
 struct Issue {
     Sel at;
     std::string what;
@@ -33,6 +39,13 @@ struct FieldOptions {
 struct InspectorUi {
     std::string search;
     ShippedMap shipped;
+};
+
+// confirm_unsaved's question, open until answered; doing: what the action does ("open another map").
+struct UnsavedPrompt {
+    bool open = false, opening = false;
+    std::string doing;
+    std::function<void()> action;
 };
 
 // Group widths as last drawn (pixels; 0: not drawn yet at this scale), measured at scale.
@@ -118,6 +131,8 @@ struct UiState {
     int pickedSource = -1;
     bool portWeather047 = false;
     char saveAs[128] = "";
+    std::vector<Toast> toasts;
+    UnsavedPrompt unsaved;
 };
 
 bool edit_node(Project& project, bc::Node& node, const std::string& label);
@@ -157,3 +172,12 @@ void keep_windows_reachable();
 // A user action asks for a window: it opens, or comes to the front (its tab chosen, unfolded) when open already.
 void show_window(bool& shown, const char* title);
 void ui_about(UiState& ui);
+void ui_toasts(Log& log, UiState& ui);
+// The one flow for every action that replaces or closes the open map (open, New map, switching game folders, quit):
+// with unsaved changes it asks Save / Don't save / Cancel first; Cancel, or a Save that fails, drops the action.
+void confirm_unsaved(Editor& editor, UiState& ui, const std::string& doing, std::function<void()> action);
+void ui_unsaved_prompt(Editor& editor, UiState& ui);
+// Opens a map of the open game folder through confirm_unsaved.
+void request_open_map(Editor& editor, Renderer& renderer, UiState& ui, const std::string& name);
+// The window's close box, Alt+F4 and File > Exit: through confirm_unsaved, then the editor quits.
+void request_quit(Editor& editor, UiState& ui);

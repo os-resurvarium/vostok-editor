@@ -236,7 +236,7 @@ static bool store_prefab(Editor& editor, Renderer& renderer, const std::string& 
     prefab.tags = meta ? meta->tags : old.tags;
     std::string error = library ? "" : "open a game folder first";
     if (!library || !library_save(*library, id, prefab, error)) {
-        editor.log.status = "prefab not saved: " + error;
+        report_error(editor.log, "Prefab not saved: " + error);
         return false;
     }
     editor.log.status = "saved prefab " + id + ": " + std::to_string(prefab.objects.size()) + " objects";
@@ -318,7 +318,10 @@ bool edit_prefab_metadata(Editor& editor, const std::string& id, const PrefabMet
     std::string renamed = prefab_id(meta.catalog, meta.name), error;
     bool saved =
         library_save(*library, id, prefab, error) && (renamed == id || library_rename(*library, id, renamed, error));
-    editor.log.status = saved ? "prefab " + renamed + " saved" : "prefab not changed: " + error;
+    if (saved)
+        editor.log.status = "prefab " + renamed + " saved";
+    else
+        report_error(editor.log, "Prefab not changed: " + error);
     if (!saved || renamed == id)
         return saved;
     std::vector<Sel> linked;

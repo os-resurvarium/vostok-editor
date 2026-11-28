@@ -38,7 +38,7 @@ static void menu_recent(Editor& editor, Renderer& renderer, UiState& ui) {
         return;
     for (const std::string& map : maps)
         if (ImGui::MenuItem(map.c_str()))
-            open_map(editor, renderer, ui, map);
+            request_open_map(editor, renderer, ui, map);
     ImGui::EndMenu();
 }
 static void menu_file(CommandContext& context) {

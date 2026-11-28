@@ -4,6 +4,7 @@
 #include "project/project.h"
 #include "render/d3d_debug.h"
 #include "render/renderer.h"
+#include "ui/ui.h"
 
 LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_NCCREATE)
@@ -21,10 +22,8 @@ LRESULT WINAPI WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         case WM_CLOSE:
-            if (context->editor->project.dirty && MessageBoxW(hwnd, L"Unsaved changes. Quit anyway?", L"Vostok Editor",
-                                                              MB_YESNO | MB_ICONWARNING) != IDYES)
-                return 0;
-            break;
+            request_quit(*context->editor, *context->ui);  // quits at once, or after the unsaved-changes question
+            return 0;
         case WM_DESTROY:
             PostQuitMessage(0);
             return 0;

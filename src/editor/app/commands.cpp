@@ -119,8 +119,9 @@ void undo_to(Editor& editor, Renderer& renderer, int done) {
     }
     for (auto& model : models)
         drop_model(renderer, model);
-    editor.project.dirty = true;
     rebuild(editor, renderer);
+    // Unsaved only when it differs from the saved map: back at the saved state it is clean again.
+    editor.project.dirty = history.done != history.savedAt || !same_tree(editor.project.root, history.savedTree);
     if (!models.empty())
         terr_collect(editor, true);
 }

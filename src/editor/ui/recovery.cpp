@@ -44,7 +44,7 @@ static int workspace_of(Editor& editor, const AutosaveEntry& entry) {
 bool recover_entry(Editor& editor, Renderer& renderer, UiState& ui, const AutosaveEntry& entry) {
     int workspace = workspace_of(editor, entry);
     if (workspace < 0) {
-        editor.log.status = "no game folder keeps its data in " + data_of(entry).u8string();
+        report_error(editor.log, "Cannot recover: no game folder keeps its data in " + data_of(entry).u8string());
         return false;
     }
     if (workspace != editor.settings.wsOpen && !open_workspace(editor, renderer, ui, workspace))
@@ -73,9 +73,12 @@ static bool recovery_row(Editor& editor, Renderer& renderer, UiState& ui, int in
     ImGui::TextDisabled(entry.newerThanSave ? "newer than the saved map" : "older than the saved map");
     ImGui::TableNextColumn();
     bool changed = false;
-    if (ImGui::SmallButton("Recover") && recover_entry(editor, renderer, ui, entry)) {
-        ui.recovery.shown = false;
-        changed = true;
+    if (ImGui::SmallButton("Recover")) {
+        confirm_unsaved(editor, ui, "recover this autosave", [&editor, &renderer, &ui, chosen = entry] {
+            if (recover_entry(editor, renderer, ui, chosen))
+                ui.recovery.shown = false;
+        });
+        changed = true;  // the list may have gone with the game folder
     }
     ImGui::SameLine();
     bool confirming = ui.recovery.confirmDiscard == index;
@@ -107,11 +110,6 @@ void ui_recovery(Editor& editor, Renderer& renderer, UiState& ui) {
                                ? "The editor did not close normally last time. These autosaves hold changes that were "
                                  "not saved:"
                                : "The autosaves of this game folder, newest first:");
-        if (editor.project.loaded && editor.project.dirty) {
-            theme::hazard_bar();
-            theme::warning("Recovering opens its map: the unsaved changes of %s are dropped.",
-                           editor.project.name.c_str());
-        }
         if (recovery.entries.empty())
             ImGui::TextDisabled("no autosaves");
         if (ImGui::BeginTable("autosaves", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,

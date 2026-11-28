@@ -20,11 +20,9 @@ static void ws_table(Editor& editor, Renderer& renderer, UiState& ui) {
         ImGui::TableNextColumn();
         ImGui::TextDisabled("%s", workspace.game.c_str());
         ImGui::TableNextColumn();
-        if (ImGui::SmallButton("Open")) {
-            if (editor.project.dirty && index != editor.settings.wsOpen)
-                save_project(editor);
-            open_workspace(editor, renderer, ui, index);
-        }
+        if (ImGui::SmallButton("Open"))
+            confirm_unsaved(editor, ui, "switch game folders",
+                            [&editor, &renderer, &ui, index] { open_workspace(editor, renderer, ui, index); });
         ImGui::SameLine();
         if (ImGui::SmallButton(ui.editWorkspace == index ? "Close settings" : "Settings"))
             ui.editWorkspace = ui.editWorkspace == index ? -1 : index;

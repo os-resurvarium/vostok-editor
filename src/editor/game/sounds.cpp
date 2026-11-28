@@ -100,21 +100,21 @@ bool snd_play(Vfs& vfs, Log& log, Sounds& sounds, const std::string& name, bool 
     std::string ogg = snd_ogg(vfs, name);
     std::vector<uint8_t> oggBytes;
     if (ogg.empty() || !vfs.read(ogg, oggBytes)) {
-        log.status = "sound not found: " + name;
+        report_error(log, "Sound not found: " + name);
         return false;
     }
     int channels = 0, rate = 0;
     short* pcm = nullptr;
     int frames = stb_vorbis_decode_memory(oggBytes.data(), (int)oggBytes.size(), &channels, &rate, &pcm);
     if (frames <= 0 || !pcm) {
-        log.status = "cannot decode " + ogg;
+        report_error(log, "Cannot decode " + ogg);
         return false;
     }
 
     std::vector<short> samples(pcm, pcm + (size_t)frames * channels);
     free(pcm);
     if (!player_play(sounds.player, std::move(samples), channels, rate, loop)) {
-        log.status = "cannot play " + name + " (no audio device, or more than two channels)";
+        report_error(log, "Cannot play " + name + " (no audio device, or more than two channels)");
         return false;
     }
     sounds.playing = name;

@@ -61,9 +61,11 @@ struct Command {
 };
 
 // commands[0, done) are applied; group > 0 while a compound command runs; revision counts begun, undone and redone
-// commands (derived data is stale when it changed); savedAt: applied count at the last save or open, -1 when gone.
+// commands (derived data is stale when it changed); savedAt: applied count at the last save or open, -1 when gone;
+// savedTree: the map as saved or opened, so an undo back to it also catches a change made outside the history.
 struct History {
     std::vector<Command> commands;
+    bc::Node savedTree;
     int done = 0;
     int group = 0;
     unsigned revision = 0;

@@ -145,7 +145,10 @@ static void add_file_commands(CommandRegistry& registry) {
                               folder_open));
     add_command(registry, toggle("file.preferences", "Preferences (interface scale, autosave)...", "File",
                                  [](CommandContext& context) -> bool& { return context.ui.showPreferences; }));
-    add_command(registry, command("file.exit", "Exit", "File", 0, [](CommandContext&) { PostQuitMessage(0); }));
+    // As the window's close box: through the unsaved-changes question.
+    add_command(registry, command("file.exit", "Exit", "File", 0, [](CommandContext& context) {
+                    PostMessageW(context.renderer.window, WM_CLOSE, 0, 0);
+                }));
 }
 
 static void add_edit_commands(CommandRegistry& registry) {

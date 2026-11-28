@@ -9,7 +9,7 @@
 // Over all game folders.
 static const size_t kRecentMaps = 12;
 
-// Unsaved changes of the open map are dropped (the status line says so). False when it cannot be read.
+// Unsaved changes of the open map are dropped (request_open_map asks first). False when it cannot be read.
 bool open_map(Editor& editor, Renderer& renderer, UiState& ui, const std::string& name) {
     bool dropped = editor.project.loaded && editor.project.dirty;
     if (!open_project(editor, renderer, name))
@@ -39,7 +39,7 @@ static void recent_maps(Editor& editor, Renderer& renderer, UiState& ui) {
     for (const std::string& map : maps) {
         ImGui::PushID(map.c_str());
         if (ImGui::Selectable(map.c_str()))
-            open_map(editor, renderer, ui, map);
+            request_open_map(editor, renderer, ui, map);
         ImGui::PopID();
     }
     theme::section_header("All maps");
@@ -54,7 +54,7 @@ void ui_open_project(Editor& editor, Renderer& renderer, UiState& ui) {
             for (auto& projectName : editor.projects)
                 if (!*ui.projFilter || projectName.find(ui.projFilter) != std::string::npos)
                     if (ImGui::Selectable(projectName.c_str()))
-                        open_map(editor, renderer, ui, projectName);
+                        request_open_map(editor, renderer, ui, projectName);
             ImGui::EndChild();
             bool haveRef = tools_full(editor.settings) && editor.settings.wsOpen >= 0 &&
                            !editor.settings.workspaces[editor.settings.wsOpen].reference.empty();

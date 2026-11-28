@@ -28,6 +28,8 @@ void ui_shortcuts(Editor& editor, Renderer& renderer, UiState& ui) {
         return;
     if (escape_popup())
         return;
+    if (ImGui::GetTopMostPopupModal())
+        return;  // a modal question (unsaved changes, New map) waits for its answer: no command runs behind it
     if (task_running(editor.tasks, "probes"))
         return;  // a lighting bake holds the map: no edit until it has ended or is cancelled
     CommandContext context{editor, renderer, ui};

@@ -381,13 +381,17 @@ static std::string new_variant_clean(std::string typed) {
     return out;
 }
 
-void request_new_project(Editor& editor, UiState& ui) {
+static void show_new_project(Editor& editor, UiState& ui) {
     scan_lists(editor);
     ui.showNew = true;
     ui.newFront = true;
     ui.newReport.clear();
     if (ui.newBase.empty() && editor.project.loaded)
         ui.newBase = editor.project.name;
+}
+// Asked before the dialog opens: Create then replaces the open map.
+void request_new_project(Editor& editor, UiState& ui) {
+    confirm_unsaved(editor, ui, "create a new map", [&editor, &ui] { show_new_project(editor, ui); });
 }
 
 void ui_new_project(Editor& editor, Renderer& renderer, UiState& ui, float windowWidth, float top) {
@@ -442,8 +446,6 @@ void ui_new_project(Editor& editor, Renderer& renderer, UiState& ui, float windo
     if (ImGui::Button("Cancel##new"))
         ui.showNew = false;
     if (create) {
-        if (editor.project.loaded && editor.project.dirty)
-            save_project(editor);
         bool ok = false;
         ui.newReport = new_project(editor, renderer, ui.newBase, ui.newVariant, ui.newKeep, ui.newPlate, ok);
         logln(editor.log, "> new project " + level + "/" + ui.newVariant + "\n" + ui.newReport);

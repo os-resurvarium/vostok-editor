@@ -50,7 +50,7 @@ ICON_NAME = re.compile(r'\bICON_LC_\w+')
 THEME_SOURCE = os.path.join(INTERFACE, 'theme.cpp')
 # The tests' scratch folders in RUN (not compared).
 SCRATCH_FOLDERS = ('overlay_test', 'wsB', 'wsA', 'media_test_data', 'workflow_test_data', 'autosave_test_data',
-                   'bake_test_data')
+                   'bake_test_data', 'window_test_data')
 
 
 def build():

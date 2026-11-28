@@ -261,7 +261,7 @@ bool recover_autosave(Editor& editor, Renderer& renderer, const AutosaveEntry& e
             throw std::runtime_error("not an autosave of this version");
         tree = bc::load(autosave.files[0].second);
     } catch (std::exception& problem) {
-        editor.log.status = "cannot recover " + entry.file.u8string() + ": " + problem.what();
+        report_error(editor.log, "Cannot recover " + entry.file.u8string() + ": " + problem.what());
         return false;
     }
     if ((!editor.project.loaded || editor.project.name != autosave.map) &&

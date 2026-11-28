@@ -63,7 +63,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     static Editor editor;
     static Renderer renderer;
     static UiState ui;
-    static WindowContext windowContext{&editor, &renderer};
+    static WindowContext windowContext{&editor, &renderer, &ui};
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     wchar_t exe[MAX_PATH];
