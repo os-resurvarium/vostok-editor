@@ -80,7 +80,7 @@ static void refusal_section(Editor& editor, UiState& ui) {
     BakeFix fix = ui.bakeRefusal.fix;
     if (fix == BakeFix::GameFolders && theme::primary_button("Open Game folders"))
         show_window(ui.showWorkspaces, kWorkspacesTitle);
-    if (fix == BakeFix::OpenProject && theme::primary_button("Open project...")) {
+    if (fix == BakeFix::OpenProject && theme::primary_button("Open map...")) {
         show_window(ui.showOpen, kOpenProjectTitle);
         scan_lists(editor);
     }

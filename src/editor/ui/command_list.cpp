@@ -22,6 +22,8 @@
 #include "tools/viewport.h"
 #include "ui/panel_titles.h"
 
+static const wchar_t* const kReadmeUrl = L"https://github.com/os-resurvarium/vostok-editor#readme";
+
 using Flag = std::function<bool&(CommandContext&)>;
 using Test = std::function<bool(CommandContext&)>;
 
@@ -108,10 +110,10 @@ static void add_file_commands(CommandRegistry& registry) {
                 }));
     add_command(registry,
                 command(
-                    "file.new", "New project...", "File", ImGuiMod_Ctrl | ImGuiKey_N,
+                    "file.new", "New map...", "File", ImGuiMod_Ctrl | ImGuiKey_N,
                     [](CommandContext& context) { request_new_project(context.editor, context.ui); },
                     [](CommandContext& context) { return folder_open(context) && !context.editor.jobs.running; }));
-    add_command(registry, command("file.open", "Open project...", "File", ImGuiMod_Ctrl | ImGuiKey_O, show_open_window,
+    add_command(registry, command("file.open", "Open map...", "File", ImGuiMod_Ctrl | ImGuiKey_O, show_open_window,
                                   folder_open));
     add_command(registry,
                 command(
@@ -280,8 +282,16 @@ static void add_view_commands(CommandRegistry& registry) {
         add_command(registry, toggle("view.flip_blend", "Flip vertex blend", "View", [](CommandContext& context) -> bool& {
                         return context.renderer.view.flipBlend;
                     }));
-    add_command(registry, toggle("view.light_check", "Lighting check (probe coverage)", "View",
-                                 [](CommandContext& context) -> bool& { return context.renderer.view.lightCheck; }));
+    CommandSpec lightCheck =
+        toggle("view.light_check", "Lighting check (colour meshes by probe coverage)", "View",
+               [](CommandContext& context) -> bool& { return context.renderer.view.lightCheck; });
+    lightCheck.run = [](CommandContext& context) {
+        bool& shown = context.renderer.view.lightCheck;
+        shown = !shown;
+        context.ui.checkNow = shown;  // switched on: the check runs, as from the Lighting panel
+    };
+    lightCheck.enabled = map_open;
+    add_command(registry, lightCheck);
     add_command(registry, toggle("view.game_view", "Game view (in-game look)", "View",
                                  [](CommandContext& context) -> bool& { return context.renderer.gameView.shown; }));
     add_command(registry, toggle("view.browser", "Asset browser (models, particles, textures, sounds)", "View",
@@ -374,13 +384,6 @@ static void add_port_commands(CommandRegistry& registry) {
 }
 
 static void add_tool_commands(CommandRegistry& registry) {
-    add_command(registry, command(
-                              "tools.check_lighting", "Check lighting", "Tools", 0,
-                              [](CommandContext& context) {
-                                  context.renderer.view.lightCheck = true;
-                                  context.ui.checkNow = true;
-                              },
-                              map_open));
     add_command(registry, tool_command("tools.select", "Select tool", T_SELECT));
     add_command(registry, tool_command("tools.place", "Place tool (the asset browser's model)", T_PLACE));
     add_command(registry, tool_command("tools.brush", "Scatter brush (the brush's models)", T_BRUSH));
@@ -431,6 +434,17 @@ static void add_tool_commands(CommandRegistry& registry) {
                               map_open));
 }
 
+// The package's README.txt next to the exe, else the README on GitHub (a developer build).
+static void open_getting_started(CommandContext& context) {
+    const Settings& settings = context.editor.settings;
+    std::error_code ec;
+    fs::path readme = settings.exeDir / "README.txt";
+    std::wstring target = fs::exists(readme, ec) ? readme.wstring() : kReadmeUrl;
+    if (!settings.headless)
+        ShellExecuteW(nullptr, L"open", target.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    context.editor.log.status = "Getting started: " + narrow(target);
+}
+
 static void add_help_commands(CommandRegistry& registry) {
     add_command(registry, command("help.palette", "Command palette", "Help", ImGuiMod_Ctrl | ImGuiKey_K,
                                   [](CommandContext& context) { open_palette(context.ui); }));
@@ -438,6 +452,7 @@ static void add_help_commands(CommandRegistry& registry) {
                                  [](CommandContext& context) -> bool& { return context.ui.keys.shown; }));
     add_command(registry, toggle("help.cheat_sheet", "Shortcut cheat sheet", "Help",
                                  [](CommandContext& context) -> bool& { return context.ui.keys.cheatSheet; }));
+    add_command(registry, command("help.getting_started", "Getting started", "Help", 0, open_getting_started));
     add_command(registry, toggle("help.about", "About Vostok Editor", "Help",
                                  [](CommandContext& context) -> bool& { return context.ui.showAbout; }));
 }
@@ -481,6 +496,7 @@ static const std::pair<const char*, const char*> kCommandIcons[] = {
     {"tools.reload_theme", ICON_LC_PALETTE},
     {"help.palette", ICON_LC_COMMAND},
     {"help.keys", ICON_LC_KEYBOARD},
+    {"help.getting_started", ICON_LC_BOOK_OPEN},
     {"help.about", ICON_LC_INFO},
 };
 

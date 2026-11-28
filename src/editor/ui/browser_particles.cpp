@@ -206,7 +206,6 @@ static void effect_actions(Editor& editor, Renderer& renderer, ParticlePane& pan
     ImGui::EndDisabled();
     ImGui::TextDisabled(
         "Drag the tile into the 3D view: onto an anomaly spot to set its effect, elsewhere to place it.");
-    ImGui::TextDisabled("Preview in game: not available (the live link writes only the environment; README).");
 }
 void particle_details(Editor& editor, Renderer& renderer, UiState& ui, const Asset& asset) {
     const FxEffect* effect = shown_effect(renderer, asset);

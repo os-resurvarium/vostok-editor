@@ -352,6 +352,7 @@ static const char* const kAtlasIcons[] = {
     ICON_LC_ATOM,
     ICON_LC_AUDIO_LINES,
     ICON_LC_BAN,
+    ICON_LC_BOOK_OPEN,
     ICON_LC_BOX,
     ICON_LC_BRUSH,
     ICON_LC_CHEVRON_DOWN,

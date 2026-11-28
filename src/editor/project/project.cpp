@@ -17,7 +17,8 @@
 
 static const char* kListPath[L_COUNT] = {"render_visuals", "collision_objects", "client_objects",
                                          "server_objects.respawn_points", "server_objects.damage_zones"};
-const char* const kListName[L_COUNT] = {"Meshes", "Collision", "Client objects", "Respawns", "Damage zones"};
+const char* const kListName[L_COUNT] = {"Meshes", "Collision", "Lights, sounds and effects", "Respawns",
+                                        "Damage zones"};
 
 bc::Node* list_node(Project& project, int list) {
     return project.loaded && list >= 0 && list < L_COUNT ? project.root.get(kListPath[list]) : nullptr;

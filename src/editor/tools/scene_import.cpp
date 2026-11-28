@@ -149,7 +149,7 @@ std::string scene_import(Editor& editor, Renderer& renderer, const fs::path& fil
     if (ext != ".gltf" && ext != ".glb" && ext != ".fbx")
         return "scene import reads glTF 2.0 (.gltf / .glb) and binary FBX";
     if (place && !editor.project.loaded)
-        return "open the map the scene goes into first (File > New project makes an empty one)";
+        return "open the map the scene goes into first (File > New map makes an empty one)";
     SceneDoc doc;
     ImpScene unused;
     try {

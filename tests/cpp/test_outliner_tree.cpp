@@ -82,7 +82,7 @@ TEST(the_tree_goes_list_layer_group_object_with_counts) {
     std::vector<std::string> expected = {"0 Meshes 5",         "1 props 2",         "2 fence 1",
                                          "3 props/barrel 1",   "2 props/crate 1",   "1 fence 1",
                                          "2 walls/gate 1",     "1 walls/wall_01 1", "1 walls/wall_02 1",
-                                         "0 Client objects 2", "1 lamp 1",          "1 wind 1"};
+                                         "0 Lights, sounds and effects 2", "1 lamp 1",          "1 wind 1"};
     CHECK(describe(project, tree) == expected);
     CHECK_EQ(tree.order.size(), 7u);
 }
@@ -95,7 +95,7 @@ TEST(closed_headers_hide_their_rows_but_keep_their_objects) {
     OutlinerTree tree = build_outliner_tree(project, {}, open);
     std::vector<std::string> expected = {"0 Meshes 5",        "1 props 2",         "1 fence 1",
                                          "2 walls/gate 1",    "1 walls/wall_01 1", "1 walls/wall_02 1",
-                                         "0 Client objects 2"};
+                                         "0 Lights, sounds and effects 2"};
     CHECK(describe(project, tree) == expected);
     const OutlinerRow& props = tree.rows[1];
     CHECK_EQ(project.inst[tree.order[props.first]].label, std::string("props/barrel"));  // the closed layer's objects
@@ -103,5 +103,5 @@ TEST(closed_headers_hide_their_rows_but_keep_their_objects) {
     OutlinerFilter lights;
     lights.kinds = 1u << OK_LIGHT;
     CHECK(describe(project, build_outliner_tree(project, lights, {})) ==
-          std::vector<std::string>{"0 Client objects 1"});
+          std::vector<std::string>{"0 Lights, sounds and effects 1"});
 }

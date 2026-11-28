@@ -69,14 +69,18 @@ static void menu_edit(CommandContext& context) {
     menu_items(context, {"edit.sync_collision", "edit.meshes047", "edit.import"});
     ImGui::EndMenu();
 }
+// Each command has one place: the View menu shows and switches, Tools holds the editing tools.
 static void menu_view(CommandContext& context) {
     if (!ImGui::BeginMenu("View"))
         return;
-    for (int list = 0; list < L_COUNT; list++)
-        menu_item(context, ("view.list_" + std::to_string(list)).c_str());
+    if (ImGui::BeginMenu("Show")) {
+        for (int list = 0; list < L_COUNT; list++)
+            menu_item(context, ("view.list_" + std::to_string(list)).c_str());
+        ImGui::EndMenu();
+    }
     ImGui::Separator();
-    menu_items(context, {"view.shadows", "view.normals", "view.fog", "view.foliage", "view.game_look", "view.unlit",
-                         "view.flip_blend", "view.light_check", "view.game_view", "view.preview_camera"});
+    menu_items(context, {"view.shadows", "view.normals", "view.fog", "view.foliage", "view.decals", "view.game_look",
+                         "view.unlit", "view.flip_blend", "view.game_view", "view.preview_camera"});
     ImGui::Separator();
     menu_items(context, {"view.browser", "view.content_drawer", "view.anomalies", "view.sounds", "view.ground",
                          "view.log", "view.demo", "view.style_editor"});
@@ -98,8 +102,6 @@ static void menu_tools(CommandContext& context) {
             ImGui::TextDisabled("Port map needs a 0.47 folder (optional, File > Game folders)");
         ImGui::Separator();
     }
-    menu_items(context, {"tools.check_lighting", "view.game_view", "view.anomalies", "view.sounds", "view.ground"});
-    ImGui::Separator();
     menu_items(context, {"tools.select", "tools.place", "tools.brush", "tools.measure"});
     ImGui::Separator();
     menu_items(context, {"tools.move", "tools.rotate", "tools.scale", "tools.next_gizmo", "tools.pivot"});
@@ -115,7 +117,7 @@ static void menu_help(CommandContext& context) {
 }
 
 static void menu_status(Editor& editor) {
-    ImGui::TextDisabled("|  %s%s  |  %s", editor.project.loaded ? editor.project.name.c_str() : "no project",
+    ImGui::TextDisabled("|  %s%s  |  %s", editor.project.loaded ? editor.project.name.c_str() : "no map",
                         editor.project.dirty ? " *" : "", editor.log.status.c_str());
 }
 

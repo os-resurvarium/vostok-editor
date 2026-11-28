@@ -117,7 +117,7 @@ static void ws_settings(Settings& settings, const Renderer& renderer, const UiSt
                 "where Bake builds the playable test copy: a new, empty folder of its own. NEVER a game "
                 "installation - files there are overwritten and cannot be restored",
                 3, changed);
-    ws_path_row(window, "project data", workspace.data, true,
+    ws_path_row(window, "data folder", workspace.data, true,
                 ("edits and caches; empty = " + ws_data(settings, Workspace{workspace.name}).u8string()).c_str(), 4,
                 changed);
     ImGui::EndDisabled();
@@ -138,10 +138,10 @@ void ui_workspaces(Editor& editor, Renderer& renderer, UiState& ui) {
     if (ImGui::Begin(kWorkspacesTitle, editor.settings.wsOpen >= 0 ? &open : nullptr, ImGuiWindowFlags_NoCollapse)) {
         if (ImGui::IsWindowAppearing())
             ImGui::SetWindowFocus();
-        ImGui::TextWrapped("Choose the game folders to work on. Each one is a separate project with its own edits. "
-                           "Game files are only read; edits go to the project's own folder. Bake writes a separate "
-                           "test copy folder that you choose: "
-                           "never point it at a game installation, its files would be overwritten for good.");
+        ImGui::TextWrapped("Choose the game folder to work on. Each one keeps its own edits. Game files are only "
+                           "read; edits go to the folder's own data folder. Bake writes a separate test copy folder "
+                           "that you choose: never point it at a game installation, its files would be overwritten for "
+                           "good.");
         ws_table(editor, renderer, ui);
         if (editor.settings.workspaces.empty())
             theme::warning("No game folder yet: add one (the Survarium install or its game folder).");

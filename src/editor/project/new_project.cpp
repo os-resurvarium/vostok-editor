@@ -381,6 +381,8 @@ static std::string new_variant_clean(std::string typed) {
     return out;
 }
 
+static const char* const kNewMapTitle = "New map###New project";
+
 static void show_new_project(Editor& editor, UiState& ui) {
     scan_lists(editor);
     ui.showNew = true;
@@ -398,12 +400,12 @@ void ui_new_project(Editor& editor, Renderer& renderer, UiState& ui, float windo
     if (!ui.showNew || editor.settings.wsOpen < 0)
         return;
     if (ui.newFront) {
-        ImGui::OpenPopup("New project");
+        ImGui::OpenPopup(kNewMapTitle);
         ui.newFront = false;
     }
     ImGui::SetNextWindowPos({windowWidth / 2 - 330, top + 70}, ImGuiCond_Appearing);
     ImGui::SetNextWindowSize({theme::px(660), theme::px(0)}, ImGuiCond_Appearing);
-    if (!ImGui::BeginPopupModal("New project", &ui.showNew, ImGuiWindowFlags_AlwaysAutoResize))
+    if (!ImGui::BeginPopupModal(kNewMapTitle, &ui.showNew, ImGuiWindowFlags_AlwaysAutoResize))
         return;
     ImGui::PushTextWrapPos(640);
     ImGui::TextWrapped("A new map lives in the folder of an existing level (its terrain, sky, sounds and loading "
@@ -448,12 +450,12 @@ void ui_new_project(Editor& editor, Renderer& renderer, UiState& ui, float windo
     if (create) {
         bool ok = false;
         ui.newReport = new_project(editor, renderer, ui.newBase, ui.newVariant, ui.newKeep, ui.newPlate, ok);
-        logln(editor.log, "> new project " + level + "/" + ui.newVariant + "\n" + ui.newReport);
+        logln(editor.log, "> new map " + level + "/" + ui.newVariant + "\n" + ui.newReport);
         if (ok) {
             ui.showNew = false;
             new_open(editor, renderer, ui, level + "/" + ui.newVariant);
         } else
-            editor.log.status = "new project failed";
+            editor.log.status = "new map not created: the dialog says why";
     }
     if (!ui.newReport.empty())
         ImGui::TextColored(theme::vec(theme::ERROR_TEXT), "%s", ui.newReport.c_str());

@@ -101,7 +101,8 @@ void ui_empty_view(const Editor& editor, const UiState& ui) {
     if (!middle)
         return;
     static const char* const kTitle = "NO MAP OPEN";
-    static const char* const kHint = "File > Open project (Ctrl+O), or New project (Ctrl+N)";
+    static const char* const kHint =
+        "File > Open map (Ctrl+O), or New map (Ctrl+N)\nthen place objects from the asset browser (Ctrl+Space)";
     ImDrawList* list = ImGui::GetBackgroundDrawList();
     ImVec2 centre{middle->Pos.x + middle->Size.x / 2, middle->Pos.y + middle->Size.y / 2};
     ImFont* head = theme::font(theme::FONT_HEAD);
