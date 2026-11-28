@@ -144,9 +144,15 @@ static void cancel_task(Editor& editor, const Task& task) {
     else if (task.kind == "play")
         stop_play_test(editor);
 }
+// Right-aligned in the row from where it starts: the row's buttons never widen a self-sizing list.
+static void same_line_right(float rowLeft, float rowWidth, const char* label) {
+    float buttonWidth = ImGui::CalcTextSize(label).x + 2 * ImGui::GetStyle().FramePadding.x;
+    ImGui::SameLine(rowLeft + rowWidth - buttonWidth);
+}
 // True when a button was used.
 static bool task_row(Editor& editor, const Task& task, float width) {
     bool used = false;
+    float rowLeft = ImGui::GetCursorPosX();
     ImGui::PushID(task.id);
     ImGui::TextColored(theme::vec(state_colour(task)), "%s", task_icon(task));
     ImGui::SameLine();
@@ -156,15 +162,15 @@ static bool task_row(Editor& editor, const Task& task, float width) {
     ImGui::SameLine();
     bool showTimes = !editor.settings.headless;
     ImGui::TextDisabled("%s", task.state == TaskState::Failed ? "failed" : task_result_text(task, showTimes).c_str());
-    float buttonX = ImGui::GetWindowContentRegionMax().x - ImGui::CalcTextSize("Cancel").x - theme::px(12);
     if (task.state == TaskState::Running && task.cancellable && !task.cancelRequested) {
-        ImGui::SameLine(buttonX);
-        if (ImGui::SmallButton(task.kind == "play" ? "Stop" : "Cancel")) {
+        const char* label = task.kind == "play" ? "Stop" : "Cancel";
+        same_line_right(rowLeft, width, label);
+        if (ImGui::SmallButton(label)) {
             cancel_task(editor, task);
             used = true;
         }
     } else if (task.state != TaskState::Running) {
-        ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ImGui::GetFrameHeight());
+        same_line_right(rowLeft, width, ICON_LC_X);
         if (ImGui::SmallButton(ICON_LC_X)) {
             task_dismiss(editor.tasks, task.id);
             used = true;
@@ -178,11 +184,12 @@ static bool task_row(Editor& editor, const Task& task, float width) {
     ImGui::PopID();
     return used;
 }
-// Running tasks first, then the last results, newest first. True when a button was used.
-bool ui_task_list(Editor& editor, const std::vector<Task>& tasks) {
-    float width = ImGui::GetFontSize() * 28;
+// Running tasks first, then the last results, newest first; everything within width (pixels from the cursor), so the
+// list's size never feeds back into itself. True when a button was used.
+bool ui_task_list(Editor& editor, const std::vector<Task>& tasks, float width) {
     bool used = false;
     int shown = 0;
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width);
     theme::section_header("Running");
     for (const Task& task : tasks)
         if (task.state == TaskState::Running) {
@@ -200,6 +207,6 @@ bool ui_task_list(Editor& editor, const std::vector<Task>& tasks) {
         }
     if (shown == 0)
         ImGui::TextDisabled("No results yet.");
-    ImGui::Dummy({width, 0});
+    ImGui::PopTextWrapPos();
     return used;
 }

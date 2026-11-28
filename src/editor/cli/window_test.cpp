@@ -1,5 +1,5 @@
-// Headless --window-test: windows a user opens come up whole and in front, wherever an old layout left them.
-// Mouse and keys are ImGui events.
+// Headless --window-test: windows a user opens come up whole and in front, wherever an old layout left them, and the
+// popups close as in any studio (a click outside, the opener again, Escape). Mouse and keys are ImGui events.
 #include "cli/cli.h"
 #include "app/command_registry.h"
 #include "app/editor.h"
@@ -223,6 +223,105 @@ static void test_docked_windows(WindowTest& test) {
     settle(test);
 }
 
+static ImGuiWindow* open_popup(ImGuiID id) {
+    for (const ImGuiPopupData& popup : GImGui->OpenPopupStack)
+        if (popup.PopupId == id)
+            return popup.Window;
+    return nullptr;
+}
+// The status bar's task list: opens above its button, stays inside the window at a steady width, and closes on a
+// click outside, a click on the button and Escape, without Escape reaching the editor.
+static void test_task_list(WindowTest& test) {
+    Editor& editor = test.editor;
+    ImGuiWindow* status = ImGui::FindWindowByName("##status");
+    ImGuiID listId = status->GetID("##tasks");
+    ImVec2 button;
+    float right = 0;
+    check(test, find_item(test, "##status", "##task area", row_middle("##status"), button, right),
+          "the status bar's task button found");
+    // Tasks with long lines: their rows must not widen the list from frame to frame.
+    int running = task_begin(editor.tasks, "tool", "Port level_01/day_ctp_v2 with a long name", "converting", true);
+    int failed = task_begin(editor.tasks, "bake", "Bake test/map", "validate", true);
+    task_end(editor.tasks, failed, TaskState::Failed,
+             "the map project is not a binary config file (damaged?), and this reason is long enough to wrap twice "
+             "in the list",
+             "projects/test/broken/client_project", "Open the map in the editor and save it again");
+    click(test, button);
+    ImGuiWindow* list = open_popup(listId);
+    check(test, list != nullptr, "a click on the button opens the task list");
+    if (list) {
+        float width = list->Size.x;
+        for (int step = 0; step < 120; step++)
+            frame(test, test.rest);
+        float fontSize = ImGui::GetFontSize();
+        check(test, list->Size.x == width, "its width stays the same over 120 frames");
+        check(test, width >= 18 * fontSize && width <= 32 * fontSize, "its width is 18 to 32 letters");
+        check(test, fabsf(list->Pos.x + list->Size.x - right - 1) <= 2,
+              "its right edge lines up with the task button's");
+        check(test, list->Pos.y + list->Size.y <= status->Pos.y && list->Pos.y >= work_area().Min.y,
+              "it opens above the status bar, below the toolbar");
+        const UINT narrowWidth = 360;
+        for (int step = 0; step < 3; step++)
+            draw_ui_input_frame(editor, test.renderer, test.ui, narrowWidth, kTestHeight, test.rest, false);
+        check(test, list->Pos.x >= 0 && list->Pos.x + list->Size.x <= narrowWidth,
+              "in a window narrower than the list it stays inside the window");
+        settle(test);
+    }
+    click(test, button);
+    check(test, open_popup(listId) == nullptr, "a click on the button while open closes it");
+    click(test, button);
+    Sel selected = editor.sel;
+    press(test, ImGuiKey_Escape);
+    check(test, open_popup(listId) == nullptr, "Escape closes it");
+    check(test, editor.sel.list == selected.list && editor.sel.index == selected.index,
+          "Escape closing the list does nothing else (the selection stays)");
+    click(test, button);
+    click(test, test.rest);
+    check(test, open_popup(listId) == nullptr, "a click in the 3D view closes it");
+    click(test, button);
+    const ImGuiWindow* outliner = ImGui::FindWindowByName(kOutlinerTitle);
+    click(test, {outliner->Pos.x + outliner->Size.x / 2, outliner->Pos.y + outliner->Size.y - 20});
+    check(test, open_popup(listId) == nullptr, "a click in another panel closes it");
+    task_end(editor.tasks, running, TaskState::Done);
+    {
+        std::lock_guard<std::mutex> lock(editor.tasks.mutex);
+        editor.tasks.list.clear();
+    }
+    settle(test);
+}
+
+// Menus and the toolbar's popups close on Escape too.
+static void test_menus_escape(WindowTest& test) {
+    ImGuiWindow* menuBar = ImGui::FindWindowByName("##MainMenuBar");
+    ImVec2 file;
+    float right = 0;
+    bool found = false;
+    if (menuBar) {
+        ImGuiID bar = menuBar->GetID("##menubar");
+        ImGuiID item = ImHashStr("File", 0, bar);
+        for (float x = 2; x < 200 && !found; x += 2) {
+            frame(test, {x, menuBar->Pos.y + menuBar->Size.y / 2});
+            found = GImGui->HoveredId == item;
+            file = {x + 4, menuBar->Pos.y + menuBar->Size.y / 2};
+        }
+    }
+    check(test, found, "the File menu found");
+    click(test, file);
+    check(test, GImGui->OpenPopupStack.Size == 1, "a click on File opens its menu");
+    press(test, ImGuiKey_Escape);
+    check(test, GImGui->OpenPopupStack.Size == 0, "Escape closes the menu");
+    ImVec2 options;
+    check(test, find_item(test, "##toolbar", "tool options", row_middle("##toolbar"), options, right),
+          "the toolbar's tool options button found");
+    click(test, options);
+    check(test, GImGui->OpenPopupStack.Size == 1, "the tool options open");
+    click(test, options);
+    check(test, GImGui->OpenPopupStack.Size == 0, "a click on their button closes them");
+    click(test, options);
+    press(test, ImGuiKey_Escape);
+    check(test, GImGui->OpenPopupStack.Size == 0, "Escape closes them");
+}
+
 int cli_window_test(Editor& editor, Renderer& renderer, UiState& ui, const CliArgs& args) {
     WindowTest test{editor, renderer, ui};
     bool opened = args.vfsOk && open_project(editor, renderer, args.project);
@@ -239,6 +338,8 @@ int cli_window_test(Editor& editor, Renderer& renderer, UiState& ui, const CliAr
         test_bake_window(test);
         test_floating_windows(test);
         test_docked_windows(test);
+        test_task_list(test);
+        test_menus_escape(test);
     }
     test.report += test.ok ? "OK\n" : "FAIL\n";
     if (FILE* file = _wfopen(args.out.c_str(), L"wb")) {

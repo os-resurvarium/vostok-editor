@@ -97,7 +97,8 @@ struct UiState {
     BakeRefusal bakeRefusal;
     std::string bakeDir;
     bool showPlayIntro = false, playIntroHide = true;
-    bool tasksOpen = false;
+    // Opens the status bar's task list at the next frame (its button, the tests); ImGui then keeps it open.
+    bool openTaskList = false;
     // newKeep: an index into kNewKeep; newPlate: the ground plate's size.
     bool showNew = false, newFront = false;
     std::string newBase, newVariant, newFilter, newReport;

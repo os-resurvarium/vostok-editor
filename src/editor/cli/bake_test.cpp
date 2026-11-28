@@ -326,10 +326,10 @@ static void picture_task_list(BakeTest& test, const fs::path& out) {
     picture_task(
         editor, "bake", "Bake test/map",
         {"[stage 7/8] write", "[5/6] generating resources.01.db", "[bytes 25165824/41943040] resources.01.db"});
-    test.ui.tasksOpen = true;
+    test.ui.openTaskList = true;
     draw_ui_frames(editor, test.renderer, test.ui, kTestWidth, kTestHeight);
     write_ui_picture(test.renderer, out.wstring() + L".tasks.bmp", kTestWidth, kTestHeight);
-    test.ui.tasksOpen = false;
+    ImGui::ClosePopupsOverWindow(nullptr, false);  // as a click outside the list
 }
 static void picture_bake_window(BakeTest& test, const fs::path& out) {
     Editor& editor = test.editor;

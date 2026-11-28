@@ -20,6 +20,11 @@ static constexpr float kBarTextGap = 6;  // between a task's bar and its text
 static constexpr float kTaskTextWidth = 190;
 static constexpr int kShownTasks = 2;
 static const char* const kTaskPopup = "##tasks";
+// The task list: its text width in font sizes, its tallest share of the work area, and its gap (pixels at 100 %) to
+// the window's edges.
+static constexpr float kTaskListLetters = 28;
+static constexpr float kTaskListMostHeight = 0.7f;
+static constexpr float kTaskListMargin = 8;
 
 static void lamp(theme::Token colour) {
     float size = ImGui::GetTextLineHeight();
@@ -114,12 +119,13 @@ static void status_task(const Task& task, float top) {
     ImGui::PopStyleColor();
     ImGui::SetCursorScreenPos({textX + textWidth + theme::px(kGap), top});
 }
-// A click anywhere on it opens the task list.
+// A click anywhere on it opens the task list; while the list is open, a click on it closes the list (ImGui closes a
+// popup on any click outside it, and the button does not take that click).
 static void status_tasks(UiState& ui, const std::vector<Task>& tasks, float left, float top, float width) {
     std::vector<const Task*> shown = shown_tasks(tasks);
     ImGui::SetCursorScreenPos({left, top});
     if (ImGui::InvisibleButton("##task area", {width, ImGui::GetTextLineHeight()}))
-        ui.tasksOpen = !ImGui::IsPopupOpen(kTaskPopup);
+        ui.openTaskList = true;
     bool hovered = ImGui::IsItemHovered();
     ImGui::SetItemTooltip("Tasks: what runs, details, Cancel and Stop, and the last results");
     ImGui::SetCursorScreenPos({left, top});
@@ -133,15 +139,23 @@ static void status_tasks(UiState& ui, const std::vector<Task>& tasks, float left
         ImGui::GetWindowDrawList()->AddText({at.x + ImGui::GetTextLineHeight() + theme::px(kSmallGap), top},
                                             theme::col(colour), std::to_string(failures).c_str());
 }
-static void task_popover(Editor& editor, UiState& ui, const std::vector<Task>& tasks, ImVec2 anchor) {
-    if (ui.tasksOpen && !ImGui::IsPopupOpen(kTaskPopup))
+// Above the task button with its right edge on the button's, at a fixed width, kept inside the editor window. ImGui
+// keeps it open until a click outside it or Escape (ui_shortcuts).
+static void task_popover(Editor& editor, UiState& ui, const std::vector<Task>& tasks, float buttonRight, float bottom) {
+    if (ui.openTaskList)
         ImGui::OpenPopup(kTaskPopup);
-    ImGui::SetNextWindowPos(anchor, ImGuiCond_Always, {1, 1});
-    if (!ImGui::BeginPopup(kTaskPopup)) {
-        ui.tasksOpen = false;
+    ui.openTaskList = false;
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    float margin = theme::px(kTaskListMargin);
+    float padding = ImGui::GetStyle().WindowPadding.x;
+    float width = std::min(ImGui::GetFontSize() * kTaskListLetters + 2 * padding, viewport->Size.x - 2 * margin);
+    float right = std::min(buttonRight, viewport->Pos.x + viewport->Size.x - margin);
+    right = std::max(right, viewport->Pos.x + margin + width);
+    ImGui::SetNextWindowPos({right, bottom}, ImGuiCond_Always, {1, 1});
+    ImGui::SetNextWindowSizeConstraints({width, 0}, {width, viewport->WorkSize.y * kTaskListMostHeight});
+    if (!ImGui::BeginPopup(kTaskPopup))
         return;
-    }
-    ui_task_list(editor, tasks);
+    ui_task_list(editor, tasks, ImGui::GetContentRegionAvail().x);
     ImGui::EndPopup();
 }
 
@@ -165,7 +179,7 @@ void ui_status_bar(Editor& editor, UiState& ui) {
         status_hint(editor, ui, start, tasksLeft - theme::px(kGap));
         status_tasks(ui, tasks, tasksLeft, start.y, tasksWidth);
         status_right(editor, tasks, right, start.y);
-        task_popover(editor, ui, tasks, {tasksLeft + tasksWidth, position.y - theme::px(kSmallGap)});
+        task_popover(editor, ui, tasks, tasksLeft + tasksWidth, position.y - theme::px(kSmallGap));
     }
     ImGui::End();
     ImGui::PopStyleVar(2);
