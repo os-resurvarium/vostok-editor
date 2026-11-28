@@ -403,17 +403,17 @@ void ui_new_project(Editor& editor, Renderer& renderer, UiState& ui, float windo
         ImGui::OpenPopup(kNewMapTitle);
         ui.newFront = false;
     }
-    ImGui::SetNextWindowPos({windowWidth / 2 - 330, top + 70}, ImGuiCond_Appearing);
+    ImGui::SetNextWindowPos({windowWidth / 2, top + theme::px(70)}, ImGuiCond_Appearing, {0.5f, 0});
     ImGui::SetNextWindowSize({theme::px(660), theme::px(0)}, ImGuiCond_Appearing);
     if (!ImGui::BeginPopupModal(kNewMapTitle, &ui.showNew, ImGuiWindowFlags_AlwaysAutoResize))
         return;
-    ImGui::PushTextWrapPos(640);
+    ImGui::PushTextWrapPos(theme::px(640));  // pixels at 100 %, as the window's width
     ImGui::TextWrapped("A new map lives in the folder of an existing level (its terrain, sky, sounds and loading "
                        "screen come from there). Choose the map to start from and how much of it to keep. Spawns and "
                        "bot paths of the base map stay, so the new map can be played at once.");
 
     ImGui::InputText("filter##new", &ui.newFilter);
-    if (ImGui::BeginListBox("##newbase", ImVec2(-1, 160))) {
+    if (ImGui::BeginListBox("##newbase", ImVec2(-1, theme::px(160)))) {
         for (auto& project : editor.projects) {
             if (!ui.newFilter.empty() && project.find(ui.newFilter) == std::string::npos)
                 continue;
