@@ -279,9 +279,9 @@ static void add_view_commands(CommandRegistry& registry) {
     add_command(registry, toggle("view.unlit", "Unlit (albedo)", "View",
                                  [](CommandContext& context) -> bool& { return context.renderer.view.unlit; }));
     if (kDeveloperFeatures)
-        add_command(registry, toggle("view.flip_blend", "Flip vertex blend", "View", [](CommandContext& context) -> bool& {
-                        return context.renderer.view.flipBlend;
-                    }));
+        add_command(registry,
+                    toggle("view.flip_blend", "Flip vertex blend", "View",
+                           [](CommandContext& context) -> bool& { return context.renderer.view.flipBlend; }));
     CommandSpec lightCheck =
         toggle("view.light_check", "Lighting check (colour meshes by probe coverage)", "View",
                [](CommandContext& context) -> bool& { return context.renderer.view.lightCheck; });

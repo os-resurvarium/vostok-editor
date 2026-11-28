@@ -681,7 +681,8 @@ bool save_project(Editor& editor) {
         fs::create_directories(out.parent_path());
         FILE* file = _wfopen(out.c_str(), L"wb");
         if (!file) {
-            report_error(editor.log, "Cannot save " + editor.project.name + ": " + out.u8string() + " cannot be written");
+            report_error(editor.log,
+                         "Cannot save " + editor.project.name + ": " + out.u8string() + " cannot be written");
             return false;
         }
         fwrite(data.data(), 1, data.size(), file);

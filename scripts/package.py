@@ -403,7 +403,8 @@ def main():
     open(os.path.join(dst, 'README.txt'), 'w', newline='\r\n').write(readme + '\n')
 
     # The package must be exactly this, and clean.
-    expected = {'VostokEditor.exe', 'README.txt'} | {'tools/' + tool for tool in TOOLS + DATA} | set(AS_IS) | python_files
+    expected = {'VostokEditor.exe', 'README.txt'} | {'tools/' + tool for tool in TOOLS + DATA} | set(AS_IS)
+    expected |= python_files
     found = {
         rel
         for rel in (

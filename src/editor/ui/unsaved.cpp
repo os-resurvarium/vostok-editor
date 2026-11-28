@@ -17,7 +17,8 @@ void confirm_unsaved(Editor& editor, UiState& ui, const std::string& doing, std:
 }
 
 void request_open_map(Editor& editor, Renderer& renderer, UiState& ui, const std::string& name) {
-    confirm_unsaved(editor, ui, "open " + name, [&editor, &renderer, &ui, name] { open_map(editor, renderer, ui, name); });
+    confirm_unsaved(editor, ui, "open " + name,
+                    [&editor, &renderer, &ui, name] { open_map(editor, renderer, ui, name); });
 }
 
 // WM_QUIT ends the frame loop, which then closes the editor as usual (layout, autosave session).

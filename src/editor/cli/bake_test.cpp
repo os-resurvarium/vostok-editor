@@ -69,7 +69,8 @@ static bool make_fake_game(BakeTest& test) {
     fs::create_directories(test.data, error);
     Settings& settings = test.editor.settings;
     std::string script = (settings.root / "tests" / "fixtures" / "make_fixtures.py").u8string();
-    std::string command = python_command(settings) + " -I -B \"" + script + "\" --fake-game \"" + test.data.u8string() + "\"";
+    std::string command =
+        python_command(settings) + " -I -B \"" + script + "\" --fake-game \"" + test.data.u8string() + "\"";
     if (run_and_wait(command, settings.root) != 0)
         return false;
     Workspace workspace{"bake test", (test.data / "Survarium" / "game").u8string()};

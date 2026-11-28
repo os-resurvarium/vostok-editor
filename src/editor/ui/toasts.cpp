@@ -50,7 +50,7 @@ void ui_toasts(Log& log, UiState& ui) {
             close = ImGui::SmallButton(ICON_LC_X);
             ImGui::SetItemTooltip("Dismiss (the log keeps the message)");
             if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows))
-                toast.since = ImGui::GetTime();  // read first: it stays while the mouse is on it
+                toast.since = ImGui::GetTime();  // it stays while the mouse is on it
             bottom -= ImGui::GetWindowHeight() + theme::px(kToastMargin) / 2;
         }
         ImGui::End();

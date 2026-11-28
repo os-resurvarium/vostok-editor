@@ -537,7 +537,8 @@ static void ui_import_sky(Editor& editor, Renderer& renderer, UiState& ui, bool 
             sky_apply(editor.project, editor.log, ui.skyName[slot], clouds, ui.skyStrength[slot], ui.skyRotation[slot],
                       ui.skyReplace, ui.skyHideClouds);
         } else
-            report_error(editor.log, clouds ? "Clouds import failed: the Import asset window says why" : "Sky import failed: the Import asset window says why");
+            report_error(editor.log, std::string(clouds ? "Clouds" : "Sky") +
+                                         " import failed: the Import asset window says why");
     }
     if (!ui.assetLast[slot].empty()) {
         ImGui::SameLine();
